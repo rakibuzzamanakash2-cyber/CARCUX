@@ -11,7 +11,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "numba>=0.60"]
+sim = ["numba>=0.60"]  # the Paper 1 simulations (carcux_fusion.j24sim)
 figures = ["matplotlib>=3.8"]  # reliability diagrams (calibrate --figures)
 
 [project.scripts]

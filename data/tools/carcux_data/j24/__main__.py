@@ -23,6 +23,7 @@
     python -m carcux_data.j24 j24-copies --out DIR [--score copies_check.xlsx]
     python -m carcux_data.j24 fuse-cv --out DIR --claims FILE [--stances auto|human]
     python -m carcux_data.j24 fuse-sim --out DIR --claims FILE [--seeds 20]
+    python -m carcux_data.j24 j24-recount --out DIR --claims FILE
     python -m carcux_data.j24 fuse-bench --answers answer.csv --truth truth.csv [--positive L]
     python -m carcux_data.j24 news-fetch --out DIR [--outlets a,b] [--since D --until D]
                                          [--limit N] [--text-from wayback|live]
@@ -142,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
     cp = sub.add_parser("j24-copies", help="find which candidate articles are one story")
     cp.add_argument("--out", required=True, type=Path)
     cp.add_argument("--score", type=Path, help="a judged copies_check.xlsx: print precision")
+    rn = sub.add_parser("j24-recount", help="recompute the counts Paper 1's plan rests on")
+    rn.add_argument("--out", required=True, type=Path)
+    rn.add_argument("--claims", required=True, type=Path)
     fu = sub.add_parser("fuse", help="claim truth from the outlets' stances (Paper 1)")
     fu.add_argument("--out", required=True, type=Path)
     fu.add_argument("--claims", required=True, type=Path)
@@ -356,6 +360,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             detect(args.out)
             print(f"check sheet: {args.out / 'matches' / 'copies_check.xlsx'}")
+        return 0
+
+    if args.command == "j24-recount":
+        from carcux_data.j24.recount import recount
+
+        recount(args.out, args.claims)
         return 0
 
     if args.command == "fuse":
