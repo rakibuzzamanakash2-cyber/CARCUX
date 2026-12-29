@@ -25,12 +25,14 @@ EXPECTED = {
     "claim_groups": 323,
     "candidate_pairs": 3230,
     "groups_with_truth": 311,
+    "pairs_in_groups_with_truth": 3110,
     "true": 89,
     "false": 222,
     "training_groups": 218,
     "training_true": 62,
     "training_false": 156,
     "holdout_groups": 93,
+    "c3_main_test_groups": 178,
     "copies": 610,
 }
 
@@ -57,6 +59,7 @@ def recount(out: Path, claims_path: Path, log: Callable[[str], None] = print) ->
         "claim_groups": len(set(group.values())),
         "candidate_pairs": len(pairs),
         "groups_with_truth": len(truth),
+        "pairs_in_groups_with_truth": sum(p["claim_group"] in truth for p in pairs),
         "true": sum(truth.values()),
         "false": len(truth) - sum(truth.values()),
         "training_groups": len(train),
@@ -78,6 +81,7 @@ def recount(out: Path, claims_path: Path, log: Callable[[str], None] = print) ->
         "pairs_by_language": dict(Counter(str(p.get("language") or "unknown") for p in pairs)),
     }
     pilot = pilot_groups(truth)
+    found["c3_main_test_groups"] = len(train) - len(pilot)
     path = out / "matches" / "copies.jsonl"
     if path.exists():
         rows = _jsonl(path)

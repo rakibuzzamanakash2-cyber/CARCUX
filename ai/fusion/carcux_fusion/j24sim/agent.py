@@ -16,7 +16,9 @@ from .belief import Belief
 from .engine import S, downward, times_reading, upward
 from .world import RHO
 
-BASE, ARTICLES, BOTH, MYOPIC = 0, 1, 2, 3
+BASE, ARTICLES, BOTH, MYOPIC, ANY = 0, 1, 2, 3, 4  # ANY: as BOTH, but a random article is used
+RULES = (1, 2, 3, 4)  # 1: one reading each. 2: both models each. 3, 4: 2 or 3 articles, then
+#                       the second model on those, then new articles again
 ETA = 0.002  # price of one article-equivalent, on the decision-loss scale
 
 
@@ -47,13 +49,17 @@ def _post(n, par, phi, order, th, tc, tm, qc, qm, f, rd, rho, b, act):
 
 @njit(cache=True)
 def _fixed(rd, seq, k, p, stop, bud, reader, abstain):
-    """The fixed rule: k readings per article, stop when the risk is low enough."""
+    """The fixed rule k (see RULES): stop when the risk is low enough. The second reading is
+    by the family not yet used on that article, new articles go to the least-used family."""
     if _risk(p, abstain) <= stop:
         return -1
+    held = 0
     for a in seq:
-        c = (rd[a, 0] >= 0) + (rd[a, 1] >= 0)
-        if 0 < c < k and bud >= reader - 1e-9:
-            return a
+        held += rd[a, 0] >= 0 or rd[a, 1] >= 0
+    if k > 1 and held >= k - 1 and bud >= reader - 1e-9:
+        for a in seq:
+            if (rd[a, 0] >= 0) != (rd[a, 1] >= 0):
+                return a
     if bud >= 1 - 1e-9:
         for a in seq:
             if rd[a, 0] < 0 and rd[a, 1] < 0:
@@ -84,7 +90,7 @@ def _run(n, par, phi, order, th, tc, tm, qc, qm, f, rho, true_rd, seq, mode, k, 
     rd = np.full((10, 2), -1)
     draw, sim = np.empty((n, 4), np.int64), np.empty((10, 2), np.int64)
     p, bud, articles, extra = rho, budget, 0, 0
-    val, cand = np.empty(10), np.empty(10, np.int64)
+    val, cand, nc = np.empty(10), np.empty(10, np.int64), 0
     while True:
         go = -1
         if mode == 0:
@@ -131,6 +137,10 @@ def _run(n, par, phi, order, th, tc, tm, qc, qm, f, rho, true_rd, seq, mode, k, 
                         best, go = val[j] / rolls, cand[j]
         if go < 0:
             break
+        if mode == 4:  # same kind of action, but which article is left to chance
+            held = rd[go, 0] >= 0 or rd[go, 1] >= 0
+            same = [a for a in cand[:nc] if (rd[a, 0] >= 0 or rd[a, 1] >= 0) == held]
+            go = same[np.random.randint(len(same))]
         m = _model(rd, go)
         if rd[go, 1 - m] >= 0:
             extra += 1
@@ -189,10 +199,10 @@ STOPS = (0.0, 0.03, 0.06, 0.1, 0.15)
 
 
 def tune(bel: Belief, claims, links, game: Game):
-    """Best fixed rules on separate claims: (stop with one reading, k, stop)."""
-    t = np.zeros((2, len(STOPS)))
+    """Best fixed rules on separate claims: (stop with one reading, rule, stop)."""
+    t = np.zeros((len(RULES), len(STOPS)))
     for i, (c, x) in enumerate(zip(claims, links, strict=True)):
-        for a, k in enumerate((1, 2)):
+        for a, k in enumerate(RULES):
             for b, s in enumerate(STOPS):
                 if s < game.abstain:
                     p, cost, *_ = play(bel, x, c, game, BASE, k, s, 7919 * i + 1)
@@ -200,4 +210,4 @@ def tune(bel: Belief, claims, links, game: Game):
                 else:
                     t[a, b] = np.inf
     a, b = np.unravel_index(t.argmin(), t.shape)
-    return STOPS[int(t[0].argmin())], int(a) + 1, STOPS[int(b)]
+    return STOPS[int(t[0].argmin())], RULES[int(a)], STOPS[int(b)]

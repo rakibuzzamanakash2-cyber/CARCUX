@@ -6,8 +6,10 @@ from collections import defaultdict
 
 import numpy as np
 
+from .agent import ETA
 from .audit import NAMES
-from .stages import REQUIRED_C4, scenarios
+from .stages import C4, REQUIRED_C2, REQUIRED_C4, G, scenarios
+from .world import RHO
 
 ENOUGH = 30  # datasets per scenario before a pass rule is applied
 
@@ -50,11 +52,12 @@ def _c2(r: Rows, names):
             good[n, k] = abs(v.mean() - t) <= 0.10 and cover >= 0.90
             parts.append(
                 f"{k} true {t:.1f} mean {v.mean():.2f} sd {v.std():.2f} covers {cover:.0%}"
+                f" bias {v.mean() - t:+.2f} rmse {((v - t) ** 2).mean() ** 0.5:.2f}"
             )
-        out.append(f"  {n:24s} " + " | ".join(parts) + f"   (n = {len(a)})")
-    need = [n for n in names if n[0] in "DE"]
-    if len(need) == 2 and r.enough(need):
-        need = [n for n in names if n[0] in "ABCDE"]
+        out.append(f"  {n:27s}" + " | ".join(parts) + f" | corr {r.mean(n, 'corr'):+.2f}"
+                   f"   (n = {len(a)})")  # fmt: skip
+    need = REQUIRED_C2
+    if set(need) <= set(names) and r.enough(need):
         ok = all(good[n, k] for n in need for k in ("tc", "tm"))
         only = all(good[n, "tc"] for n in need)
         if ok:
@@ -68,14 +71,16 @@ def _c2(r: Rows, names):
 
 
 def _c3(r: Rows, names):
-    out = ["  scenario                        one type  full rule  no-dep.   D     half   E"
+    out = ["  scenario                        one type  full rule  no-dep.   D     half   E      W"
            "     same model / family / other family"]  # fmt: skip
     for n in names:
         m = {k: r.mean(n, k) for k in ("one_type", "full", "none", "d", "half", "induced",
-                                       "same_model", "same_family", "cross_family")}  # fmt: skip
+                                       "switched", "same_model", "same_family",
+                                       "cross_family")}  # fmt: skip
         out.append(f"  {n:32s}{m['one_type']:7.1%}  {m['full']:8.1%}  {m['none']:7.1%}  "
-                   f"{m['d']:.3f}  {m['half']:.3f}  {m['induced']:.3f}   {m['same_model']:.3f} / "
-                   f"{m['same_family']:.3f} / {m['cross_family']:.3f}")  # fmt: skip
+                   f"{m['d']:.3f}  {m['half']:.3f}  {m['induced']:.3f}  {m['switched']:.3f}   "
+                   f"{m['same_model']:.3f} / {m['same_family']:.3f} / "
+                   f"{m['cross_family']:.3f}")  # fmt: skip
     if "tau 0.3" in names and r.enough(["tau 0.3"]):
         p = r.mean("tau 0.3", "full")
         need = "80% needed; if not, name the smallest tau with 80%"
@@ -100,10 +105,19 @@ def _c4(r: Rows, names):
     out, ok = [], {}
     for n in names:
         d = _policy(r, n)
+        d["agent - same action, any article"] = r(n, "full/both/loss") - r(
+            n, "full/any article/loss"
+        )
         d["rollout - one step"] = r(n, "full/both/loss") - r(n, "full/one-step/loss")
         own, extra = r.mean(n, "full/both/loss"), r.mean(n, "full/both/extra")
         out.append(f"  {n}: loss {own:.4f}, extra readings {extra:.2f}   (n = {len(r.by[n])})")
         out += [f"      {k:36s}{show(v)}" for k, v in d.items()]
+        start = min(C4[n].get("game", G).abstain, RHO)
+        for arm in ("both", "articles", "fixed"):
+            cost = r(n, f"full/{arm}/cost")
+            gain = start + ETA * cost.mean() - r.mean(n, f"full/{arm}/loss")
+            out.append(f"      {arm:9s}risk removed {gain:.4f} for {cost.mean():.2f} units: "
+                       f"{gain / cost.mean():.4f} per unit")  # fmt: skip
         ok[n] = ci(d["policy, full belief"])[2] < 0
     if {"base", "16 rollouts", "256 rollouts"} <= set(names):
         for a in ("16 rollouts", "256 rollouts"):
@@ -125,7 +139,7 @@ def _c1(r: Rows, names, pre="", rule=True):
         out.append(f"  {n}   (n = {len(r.by[n])})")
         for t in NAMES:
             c = r.mean(n, f"{pre}targeted/{t}/cover")
-            low = min(low, c)
+            low = low if n.startswith("S ") else min(low, c)  # the stress case only informs
             h = [r.mean(n, f"{pre}{k}/{t}/half") for k in ("random", "uncertainty", "targeted")]
             bias = r.mean(n, f"{pre}targeted/{t}/bias")
             out.append(f"      {t:12s}cover {c:.1%}  half-width random {h[0]:.4f}, uncertainty "
@@ -133,6 +147,8 @@ def _c1(r: Rows, names, pre="", rule=True):
                        f"  human-verified {r.mean(n, f'{pre}target/{t}'):+.4f}, perfect "
                        f"{r.mean(n, f'{pre}perfect/{t}'):+.4f}")  # fmt: skip
         lo, hi = r.mean(n, pre + "link_low"), r.mean(n, pre + "link_high")
+        odds = r.mean(n, f"{pre}targeted/smallest odds")
+        out.append(f"      smallest chance of being audited {odds:.3f}")
         out.append(f"      link share if unclear ancestry were best / worst: {lo:+.4f} / {hi:+.4f}")
     if rule and r.enough(names):
         out.append(f"  RULE: {'PASS' if low >= 0.93 else 'FAIL'}. Lowest coverage {low:.1%} "

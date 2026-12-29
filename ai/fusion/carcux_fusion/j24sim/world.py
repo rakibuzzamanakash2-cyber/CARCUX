@@ -12,7 +12,12 @@ STANCE = np.array([[0.45, 0.20, 0.35], [0.80, 0.12, 0.08]])  # repeats, question
 PULL = np.array([0.3, 0.1, 0.1, 0.4, 0.1])  # which label a trap pulls toward
 PHI = (0.92, 0.80)  # stance kept by a derived version, and under a shared origin
 COPY = {"j24": (0.12, 0.10), "heavy": (0.35, 0.25)}  # chance of a parent / a shared origin
-LINKS = {"high": (0.05, 0.01), "moderate": (0.30, 0.05), "poor": (0.60, 0.10)}  # missed, false
+LINKS = {  # missed, false
+    "high": (0.05, 0.01),
+    "moderate": (0.30, 0.05),
+    "poor": (0.60, 0.10),
+    "missing": (0.60, 0.01),
+}
 
 
 def profile(repeats, silent=(0.25, 0.30)):
@@ -39,7 +44,8 @@ class Params:
     shared: tuple = field(default=(0.10, 0.20))  # silent shares used for hidden origins
 
 
-def new_params(rng, tc, tm, models=2, family=0.0, ec=0.25, em=0.20) -> Params:
+def new_params(rng, tc, tm, models=2, family=0.0, ec=0.25, em=0.20,
+               one_label=False) -> Params:  # fmt: skip
     psi = np.empty((models, K, K))
     for m in range(models):
         acc = rng.uniform(0.82, 0.92)
@@ -48,6 +54,8 @@ def new_params(rng, tc, tm, models=2, family=0.0, ec=0.25, em=0.20) -> Params:
             psi[m, z] = np.insert(rest, z, acc)
     out = np.array([[profile(rng.dirichlet(STANCE[y] * 12)) for y in (0, 1)] for _ in range(35)])
     pull = rng.dirichlet(PULL * 40)
+    if one_label:  # both traps nearly always pull toward the same wrong reading
+        pull = np.array([0.025, 0.025, 0.025, 0.90, 0.025])
     return Params(tc, tm, psi, out, rng.dirichlet(np.full(35, 1.2)),
                   np.r_[1 - ec, ec * pull], np.r_[1 - em, em * pull], family=family)  # fmt: skip
 

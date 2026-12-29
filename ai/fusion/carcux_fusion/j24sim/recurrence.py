@@ -3,7 +3,8 @@
 An original, three stance-keeping versions and a matched unrelated article are read by four
 models in two families. D = P(same wrong label on the version) - P(same wrong label on the
 unrelated article), given the original was misread; E = P(version misread | original read
-correctly). Claims, not articles, are the independent units.
+correctly). Claims, not articles, are the independent units, and no claim gives more than two
+originals. W = P(version misread as a different wrong label | original misread) is descriptive.
 """
 
 from __future__ import annotations
@@ -47,7 +48,8 @@ def study(rng, tau, originals=300, claims=178, family=0.0, confusing=0.3, annota
     after a third person settles disagreements."""
     w: Params = new_params(rng, tau, tau, models=4, family=family)
     n, models = originals, 4
-    cl = np.sort(rng.integers(claims, size=n))
+    # by design: every claim gives one original before any gives a second, and none a third
+    cl = np.sort(np.concatenate([rng.permutation(claims) for _ in range(-(-n // claims))])[:n])
     hard, pull = rng.random(claims) < confusing, rng.choice(5, claims, p=PULL) + 1
     z = rng.choice(K, n, p=[0.35, 0.12, 0.13, 0.25, 0.15])
 
@@ -83,7 +85,7 @@ def study(rng, tau, originals=300, claims=178, family=0.0, confusing=0.3, annota
     p, d, half, fam_ok = [], [], [], []
     other_m, other_f = [1, 0, 3, 2], [2, 3, 0, 1]
     contrast = np.zeros(3)
-    induced = []
+    induced, switched = [], []
     for _ in TYPES:
         c1 = np.where(rng.random(n) < tau, c0, content())
         u1 = np.where(rng.random((n, models)) < tau, u0, own())
@@ -97,6 +99,8 @@ def study(rng, tau, originals=300, claims=178, family=0.0, confusing=0.3, annota
         fam_ok.append(min(by) > 0)
         right = ~wrong
         induced.append(((ver != gold[:, None]) & right).sum() / right.sum())
+        other = (ver != gold[:, None]) & (ver != first) & wrong
+        switched.append(other.sum() / wrong.sum())
         for i, who in enumerate((None, other_m, other_f)):
             a, b = (ver, unrel) if who is None else (ver[:, who], unrel[:, who])
             contrast[i] += ((((a == first) * 1.0) - (b == first)) * wrong).sum() / wrong.sum() / 3
@@ -109,6 +113,7 @@ def study(rng, tau, originals=300, claims=178, family=0.0, confusing=0.3, annota
         d=float(np.mean(d)),
         half=float(np.mean(half)),
         induced=float(np.mean(induced)),
+        switched=float(np.mean(switched)),
         one_type=float(passed.mean()),
         any_type=float(passed.any()),
         measured=float(measured),

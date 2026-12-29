@@ -134,9 +134,8 @@ class Data:
             th[y] = np.where(self.real[:, None], b.stance[y], hidden_profile(y))
         f, tot = b.table(), 0.0
         for p in self.pairs:
-            v = group_ll(self.off, self.par, self.phi, self.order, th, self.rd[:, p],
-                         f[list(p)], b.tc, b.tm, b.qc, b.qm)  # fmt: skip
-            tot = tot + v[np.arange(len(self.y)), self.y]
+            tot = tot + group_ll(self.off, self.par, self.phi, self.order, th, self.rd[:, p],
+                                 f[list(p)], b.tc, b.tm, b.qc, b.qm, self.y)  # fmt: skip
         return tot / len(self.pairs)
 
 
@@ -194,7 +193,10 @@ def fit(d: Data, start=None, interval=False, **fixed):
                 hes[j, i] -= c
         inv = np.linalg.pinv(hes)
         sc = sc - sc.mean(1, keepdims=True)
-        se = np.sqrt(np.maximum(np.diag(inv @ (sc @ sc.T) @ inv), 0))
+        cov = inv @ (sc @ sc.T) @ inv
+        se = np.sqrt(np.maximum(np.diag(cov), 0))
+        if {"tc", "tm"}.isdisjoint(fixed):  # how much one can stand in for the other
+            out["corr"] = float(cov[0, 1] / (se[0] * se[1] + 1e-12))
         out["ci"] = {NAMES[i]: (float(max(r.x[k] - 1.96 * se[k], 0)),
                                 float(min(r.x[k] + 1.96 * se[k], 1)))
                      for k, i in enumerate(free) if i < TAUS}  # fmt: skip

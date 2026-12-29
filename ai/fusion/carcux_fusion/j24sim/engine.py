@@ -165,23 +165,21 @@ def downward(n, par, phi, order, th, tc, tm, qc, qm, b, active, out):
 
 
 @njit(cache=True)
-def group_ll(off, par, phi, order, th, rd, f, tc, tm, qc, qm):
-    """Log-likelihood of every claim group under y = 0 and y = 1. th is 2 x N x 5; rd is
+def group_ll(off, par, phi, order, th, rd, f, tc, tm, qc, qm, ys):
+    """Log-likelihood of every claim group given its verdict in ys. th is 2 x N x 5; rd is
     N x 2 readings (-1 = none)."""
     g = len(off) - 1
-    out = np.empty((g, 2))
+    out = np.empty(g)
     for i in range(g):
         s, e = off[i], off[i + 1]
         n = e - s
-        for y in range(2):
-            b = np.ones((n, S))
-            act = np.zeros(n, np.bool_)
-            for a in range(n):
-                for m in range(2):
-                    if rd[s + a, m] >= 0:
-                        times_reading(b[a], f, m, rd[s + a, m])
-                        act[a] = True
-            out[i, y] = upward(
-                n, par[s:e], phi[s:e], order[s:e], th[y, s:e], tc, tm, qc, qm, b, act
-            )
+        y = ys[i]
+        b = np.ones((n, S))
+        act = np.zeros(n, np.bool_)
+        for a in range(n):
+            for m in range(2):
+                if rd[s + a, m] >= 0:
+                    times_reading(b[a], f, m, rd[s + a, m])
+                    act[a] = True
+        out[i] = upward(n, par[s:e], phi[s:e], order[s:e], th[y, s:e], tc, tm, qc, qm, b, act)
     return out

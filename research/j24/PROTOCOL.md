@@ -218,7 +218,7 @@ and index again.
 ### Paper 1: recount and simulations
 
 `j24-recount` recomputes the counts the plan rests on (it reads no stance label). The
-simulations use made-up claims only. They take about 20 processor-hours: some 3 to 5 hours
+simulations use made-up claims only. They take about 26 processor-hours: some 4 to 6 hours
 on a 6-core PC. Every finished dataset is saved, so a stopped run continues when the same
 command is given again. Lower `--workers` to keep the PC usable meanwhile.
 
@@ -232,87 +232,123 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 ## Changes
 
 - 29 December 2026, before any human stance label is analysed, before any of the methods
-  below is run on J24, and before the simulations below are run at full size: **the plan for
-  Paper 1** (Technical Specification v1.3 and its Amendment 1). It adds to this protocol;
-  hypothesis H2 is still reported as registered.
+  below is run on J24, and before the simulations below are run at full size: **the plan
+  for Paper 1** (Technical Specification v1.3 and its Amendment 1). It adds to this
+  protocol; hypothesis H2 is still reported as registered.
+
+  *The data, by count.* 397 claim rows in scope form 323 claim groups; each group has 10
+  candidate articles, so 3,230 pairs. 311 groups have a truth label (3,110 pairs); the
+  other 12 (120 pairs) have no usable or no consistent published verdict and are used
+  for stance and copying only. The 311 are one set, divided: 218 training and 93 holdout
+  groups; the 218 are divided into 40 C3 pilot and 178 C3 main-test groups.
+  `j24-recount` checks every one of these numbers.
+
+  *What OHCHR is here.* A source of truth labels inside J24, not a second dataset. All
+  89 TRUE groups and 7 of the 222 FALSE groups rest on its report of 12 February 2025,
+  which gives official findings, not independent ground truth for every claim; the other
+  FALSE groups rest on published fact-checks. It therefore cannot serve as an external
+  benchmark: nearly all its groups are TRUE, and it is part of the training labels. The
+  agent may never open the report. Transfer is tested on the label-origin-diverse set
+  (View C of v1.3) and on the public crowdsourcing benchmarks (`fuse-bench`), reported
+  apart and never pooled with J24.
 
   *Primary analysis (unchanged since v1.3).* F5 (provenance forest, stance inheritance,
-  hidden origins) against the same model with every article treated as independent. Human
-  stance labels with a volunteer error model; articles that report a fact-check of the claim
-  removed; Brier score; 5-fold cross-validation inside the training claim groups; paired
-  bootstrap over events, 2,000 resamples, seed 2024. It succeeds if the 95% interval lies
-  below zero. Key secondary, tested only if the primary succeeds: the shared-LLM-error model
-  against the same model with independent LLM errors, on LLM labels. Other comparisons are
-  Holm-adjusted. A gain under 0.01 is called small whatever its interval. The holdout, whose
-  automatic-stance results were seen once on 30 October 2026, is run once at the end.
-  "Error" means error against the published verdict, never against unquestionable truth.
+  hidden origins) against the same model with every article treated as independent.
+  Human stance labels with a volunteer error model; articles that report a fact-check of
+  the claim removed; Brier score; 5-fold cross-validation inside the training claim
+  groups; paired bootstrap over events, 2,000 resamples, seed 2024. It succeeds if the
+  95% interval lies below zero. Key secondary, tested only if the primary succeeds: the
+  shared-LLM-error model against the same model with independent LLM errors, on LLM
+  labels. Other comparisons are Holm-adjusted. A gain under 0.01 is called small
+  whatever its interval. The holdout, whose automatic-stance results were seen once on
+  30 October 2026, is run once at the end. "Error" means error against the published
+  verdict, never against unquestionable truth.
 
-  *C3, does a misreading return on another version?* R is a model's stance for an original,
-  R' for a version of it, R° for an unrelated article on the same claim; all three have the
-  same human stance z, model, prompt and settings. Primary: D = P(R' = R | R ≠ z) −
-  P(R° = R | R ≠ z), for paraphrase, machine translation and human-verified translation;
-  300 originals, 4 models in 2 families, claim-clustered intervals, Holm over the three.
-  Dependence is claimed if the stance alpha is at least 0.667, every half-width is at most
-  0.08, and at least one type passes with D above zero in both families. "No dependence" is
-  claimed only if the upper limit is below 0.10 for all three. Secondary: E = P(R' ≠ z |
-  R = z), a version that is misread although the original was read correctly; and the same
-  excess for another model of the same family and of the other family, which separates
-  model-specific from family-wide errors. Two people label each stance and a third settles
-  disagreements; D is also reported without the disputed items. Edited copies (one new fact)
-  are a stress test outside D; exact copies only check the pipeline. 40 pilot claim groups
-  (`j24-recount`, seed 2024, training groups only) never enter the main test.
+  *C3, does a misreading return on another version?* R is a model's stance for an
+  original, R' for a version of it, R° for an unrelated article on the same claim; all
+  three have the same human stance z, model, prompt and settings. Primary: D = P(R' = R
+  | R ≠ z) − P(R° = R | R ≠ z), for paraphrase, machine translation and human-verified
+  translation; 300 originals, at most two per claim (122 of the 178 claims give two, 56
+  give one), 4 models in 2 families, claim-clustered intervals, Holm over the three.
+  Dependence is claimed if the stance alpha is at least 0.667, every half-width is at
+  most 0.08, and at least one type passes with D above zero in both families. "No
+  dependence" is claimed only if the upper limit is below 0.10 for all three. Secondary:
+  E = P(R' ≠ z | R = z), a version that is misread although the original was read
+  correctly; and the same excess for another model of the same family and of the other
+  family, which separates model-specific from family-wide errors. Descriptive only: W =
+  P(R' ≠ z and R' ≠ R | R ≠ z), misread again but differently. D is about the same wrong
+  stance returning, not about errors in general, and is always described that way. Two
+  people label each stance and a third settles disagreements; D is also reported without
+  the disputed items. Edited copies (one new fact) are a stress test outside D; exact
+  copies only check the pipeline. 40 pilot claim groups (`j24-recount`, seed 2024,
+  training groups only) never enter the main test.
 
-  *C2, cross-version error dependence.* Two traps: content (shared by all models reading an
-  article) and model (one model's own). A version keeps its parent's trap with probability
-  tau_C (by relation and language) or tau_M (by relation and family), partially pooled. A
-  link may itself be wrong, so each counts only with the probability that it is real. Each
-  reading has one cause, the content trap first, so nothing is counted twice. A trap is a
-  pull toward one label; if that label happens to be the true one it does no harm, so traps
-  are not restricted to wrong labels. Ladder: F6a (no dependence, v1.3), F6b (content), F6c
-  (content and model); all are fitted and reported. Gains are also reported for groups with
-  three or more copies, translated groups, and groups with uncertain ancestry.
+  *C2, cross-version error dependence.* Two traps: content (shared by all models reading
+  an article) and model (one model's own). A version keeps its parent's trap with
+  probability tau_C (by relation and language) or tau_M (by relation and family),
+  partially pooled. A link may itself be wrong, so each counts only with the probability
+  that it is real. Each reading has one cause, the content trap first, so nothing is
+  counted twice. A trap is a pull toward one label; if that label happens to be the true
+  one it does no harm, so traps are not restricted to wrong labels. Ladder: F6a (no
+  dependence, v1.3), F6b (content), F6c (content and model); all are fitted and
+  reported. Gains are also reported for groups with three or more copies, translated
+  groups, and groups with uncertain ancestry.
 
-  *C1, audit of the error split.* Four worlds (predicted or human-verified stances, predicted
-  or human-verified links) give stance, link, interaction and total shares. 60 claim groups
-  are drawn with probability proportional to the root of the weighted simulated variance of
-  the four targets, mixed with 25% equal probability; fixed-size conditional Poisson
-  sampling, exact joint probabilities, Sen–Yates–Grundy variance, the larger of it and the
-  model's variance, and a t interval with effective degrees of freedom
-  (`carcux_fusion.j24sim.audit`). This replaces equal probabilities within strata. Ancestry
-  is coded as one parent, several, a shared outside origin, none, or cannot tell. The share
-  of "cannot tell" is reported first, with the link share if those were best or worst.
+  *C1, audit of the error split.* Four worlds (predicted or human-verified stances,
+  predicted or human-verified links) give stance, link, interaction and total shares. 60
+  claim groups are drawn with probability proportional to the root of the weighted
+  simulated variance of the four targets, mixed with 25% equal probability; fixed-size
+  conditional Poisson sampling, exact joint probabilities, Sen–Yates–Grundy variance,
+  the larger of it and the model's variance, and a t interval with effective degrees of
+  freedom (`carcux_fusion.j24sim.audit`). This replaces equal probabilities within
+  strata. Ancestry is coded as one parent, several, a shared outside origin, none, or
+  cannot tell. The share of "cannot tell" is reported first, with the link share if
+  those were best or worst. The interaction says only that the two repairs do not add up
+  on this loss; it is never read as one kind of error causing the other.
 
   *C4, a new article or a new reading?* Actions: open a new article (1), or have a held
   article read by a **different model**, the least-used family first (0.25; also 0.1 and
   0.5). The same model is never asked twice. Wrong decision 1, abstain 0.2 (also 0.1 and
-  0.3), 0.002 per unit of cost. The policy is a rollout over the best tuned fixed rule. It
-  succeeds if, with the belief held equal, both actions beat new articles alone with a 95%
-  interval below zero, and the agent beats the tuned fixed rule.
+  0.3), 0.002 per unit of cost. A different model is not assumed to be independent:
+  shared traps are part of the belief. The policy is a rollout over the best tuned fixed
+  rule; the tuned rules include reading two or three articles first and having the other
+  family check them, always using the least-used family. Risk removed per unit of cost
+  is reported. It succeeds if, with the belief held equal, both actions beat new
+  articles alone with a 95% interval below zero, and the agent beats the tuned fixed
+  rule.
 
-  *Simulations, fixed now (`carcux_fusion.j24sim`).* Made-up claims only. Rules:
-  (1) C2 with nothing known in advance: if, in scenarios A to E (each trap absent or present,
+  *Simulations, fixed now (`carcux_fusion.j24sim`).* Made-up claims only. Rules: (1) C2
+  with nothing known in advance: if, in scenarios A to E (each trap absent or present,
   ancestry quality high or moderate), both tau have a mean error of at most 0.10 and 95%
-  intervals that cover at least 90% of the time, F6c is C2's model; if only tau_C does, F6b is and F6c is
-  exploratory; if neither, dependence is reported only on human-verified links.
-  (2) C3's full rule should pass at least 80% of the time at tau = 0.3; if not, the smallest
-  tau that reaches 80% is stated. (3) C4's policy effect is claimed only for the settings
-  where its interval is below zero; required: the base case, abstaining at 0.1 and 0.3, and
-  a wrong belief. (4) C1's interval must cover the human-verified target at least 93% of the
-  time in every scenario; if not, the interval is widened and checked on new seeds before
-  use on J24. (5) All four together, scenarios A to F (content, model and ancestry quality),
-  with every part removed in turn, is reported in full whatever it shows. A failed rule is
-  reported, not repaired by changing the rule. Loss is scored as its expectation given
-  everything read under the simulation's real parameters, which removes the noise of single
-  outcomes. In these runs two models read each article in C1, C4 and the joint run (four in
-  C2 and C3), relation types and languages share one tau, and the link detector's error
-  rates are taken as known.
+  intervals that cover at least 90% of the time, F6c is C2's model; if only tau_C does,
+  F6b is and F6c is exploratory; if neither, dependence is reported only on
+  human-verified links. 120 datasets each. Ten harder cases (ancestry poor, 60% of links
+  missing, traps shared within a family, two models of two families or of one, six
+  models, both traps pulling to one wrong label, only one kind of trap with one label,
+  rare traps) are not in the rule: with bias, RMSE, coverage and the correlation of the
+  two estimates they show where separation breaks, and C2 is not claimed for a case that
+  fails the same limits. (2) C3's full rule should pass at least 80% of the time at tau
+  = 0.3; if not, the smallest tau that reaches 80% is stated. (3) C4's policy effect is
+  claimed only for the settings where its interval is below zero; required: the base
+  case, abstaining at 0.1 and 0.3, and a wrong belief. (4) C1's interval must cover the
+  human-verified target at least 93% of the time in scenarios A to F and with a wrong
+  fusion model; if not, the interval is widened and checked on new seeds before use on
+  J24. A stress case with very unequal sampling chances is reported beside them. (5) All
+  four together, scenarios A to F (content, model and ancestry quality), with every part
+  removed in turn, is reported in full whatever it shows. A failed rule is reported, not
+  repaired by changing the rule. Loss is scored as its expectation given everything read
+  under the simulation's real parameters, which removes the noise of single outcomes. In
+  these runs two models read each article in C1, C4 and the joint run (four in C2 and
+  C3), relation types and languages share one tau, and the link detector's error rates
+  are taken as known.
 
   *What was seen before this entry.* Smaller simulations, listed in the Novelty Plan
-  version 3 (known parameters; content trap only for C1 and C4), and runs of this code with
-  two datasets per scenario to check that it works. Those checks showed two faults, fixed
-  before the full run: a prior that kept tau away from zero, and false links that pulled tau
-  down because their uncertainty was ignored. The code and texts were drafted with an
-  AI assistant (Claude) under annotator-A's direction and are reviewed by annotator-A.
+  version 3 (known parameters; content trap only for C1 and C4), and runs of this code
+  with two datasets per scenario to check that it works, and two more of each harder C2
+  case. Those checks showed two faults, fixed before the full run: a prior that kept tau
+  away from zero, and false links that pulled tau down because their uncertainty was
+  ignored. The code and texts were drafted with an AI assistant (Claude) under
+  annotator-A's direction and are reviewed by annotator-A.
 
 - 7 November 2026, after the first `fuse-sim` run (whose means are known) and before this
   paired analysis: `fuse-sim` also reports paired comparisons over the seeds, since every

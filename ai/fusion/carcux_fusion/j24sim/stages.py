@@ -19,7 +19,24 @@ JOINT = {
     "E both, moderate": (0.6, 0.6, "moderate"),
     "F both, poor": (0.6, 0.6, "poor"),
 }
-C2 = {**{k: (*v, 0.0) for k, v in JOINT.items()}, "G both, family traps": (0.6, 0.6, "high", 0.6)}
+C2 = {  # the same, then the hard cases: options go to world.new_params
+    **{k: (*v, {}) for k, v in JOINT.items()},
+    "G both, family traps": (0.6, 0.6, "high", {"family": 0.6}),
+    "H two models, two families": (0.6, 0.6, "high", {"models": 2}),
+    "I two models, one family": (0.6, 0.6, "high", {"models": 2, "family": 0.6}),
+    "J six models": (0.6, 0.6, "high", {"models": 6}),
+    "K one wrong label": (0.6, 0.6, "high", {"one_label": True}),
+    "L 60% of links missing": (0.6, 0.6, "missing", {}),
+    "M rare traps": (0.6, 0.6, "high", {"ec": 0.10, "em": 0.10}),
+    "N content only, one label": (0.6, 0.0, "high", {"one_label": True}),
+    "O model only, one label": (0.0, 0.6, "high", {"one_label": True}),
+}
+REQUIRED_C2 = tuple(n for n in C2 if n[0] in "ABCDE")
+C1 = {
+    **{k: (*v, {}) for k, v in JOINT.items()},
+    "G wrong model": (0.6, 0.6, "moderate", {"wrong": True}),
+    "S stress: very unequal odds": (0.6, 0.6, "moderate", {"mix": 0.05}),
+}
 C3 = {
     **{f"tau {t}": {"tau": t} for t in (0.0, 0.1, 0.2, 0.3, 0.5, 0.8)},
     "tau 0.3, no label error left": {"tau": 0.3, "left": 0.0},
@@ -38,6 +55,7 @@ C4 = {
     "256 rollouts": {"game": replace(G, rolls=256)},
     "heavy copying": {"copying": "heavy"},
     "wrong belief": {"wrong": True},
+    "readers share errors": {"family": 0.6},
 }
 SIZES = {"c2": 60, "c3": 1500, "c4": 100, "c1": 200, "joint": 60}
 REQUIRED_C4 = ("base", "abstain costs 0.1", "abstain costs 0.3", "wrong belief")  # twice as many
@@ -45,11 +63,12 @@ SEEDS = {"c2": 1, "c3": 2, "c4": 3, "c1": 4, "joint": 5}
 
 
 def scenarios(stage):
-    return {"c1": JOINT, "c2": C2, "c3": C3, "c4": C4, "joint": JOINT}[stage]
+    return {"c1": C1, "c2": C2, "c3": C3, "c4": C4, "joint": JOINT}[stage]
 
 
 def tasks(stage, size):
-    twice = REQUIRED_C4 if stage == "c4" and size > 2 else ()
+    """The scenarios a pass rule needs get twice as many datasets."""
+    twice = {"c4": REQUIRED_C4, "c2": REQUIRED_C2}.get(stage, ()) if size > 2 else ()
     return [(stage, name, i) for i in range(2 * size) for name in scenarios(stage)
             if i < size or name in twice]  # fmt: skip
 
@@ -64,7 +83,7 @@ def _found(rng, claims, quality):
 
 def _tau_row(f, tc, tm):
     b, ci = f["belief"], f.get("ci", {})
-    row = {"tc": float(b.tc), "tm": float(b.tm)}
+    row = {"tc": float(b.tc), "tm": float(b.tm), "corr": f.get("corr", np.nan)}
     for n, true in (("tc", tc), ("tm", tm)):
         if n in ci:
             row[f"{n}_low"], row[f"{n}_high"] = ci[n]
@@ -73,9 +92,9 @@ def _tau_row(f, tc, tm):
 
 
 def run_c2(name, i):
-    tc, tm, quality, family = C2[name]
+    tc, tm, quality, opt = C2[name]
     rng = _rng("c2", name, i)
-    w = world.new_params(rng, tc, tm, models=4, family=family)
+    w = world.new_params(rng, tc, tm, **{"models": 4, **opt})
     claims = world.draw_claims(rng, w, 218)
     sure = world.precision(*world.LINKS[quality], "j24")
     d = belief.Data(claims, _found(rng, claims, quality), sure)
@@ -107,33 +126,38 @@ def _arms(beliefs, real, claims, links, game, rules, modes, seed):
     return out
 
 
+def _wrong(b):
+    psi = 0.6 * b.psi + 0.4 * np.eye(5)
+    pooled = np.array([world.profile(world.STANCE[y]) for y in (0, 1)])
+    return replace(b, tc=b.tc / 2, tm=b.tm / 2, psi=psi, outlets=None, stance=pooled)
+
+
 def run_c4(name, i):
     opt = C4[name]
     game, copying = opt.get("game", G), opt.get("copying", "j24")
     # the same worlds in every setting, so settings can be compared
     rng = np.random.default_rng([2024, SEEDS["c4"], 99, i])
-    w = world.new_params(rng, 0.6, 0.6)
+    w = world.new_params(rng, 0.6, 0.6, family=opt.get("family", 0.0))
     claims = world.draw_claims(rng, w, 100, copying)
     links = _found(rng, claims, "poor" if opt.get("wrong") else "moderate")
     real = belief.truth(w)
     full = replace(real, conf=world.precision(*world.LINKS["moderate"], copying))
     if opt.get("wrong"):  # overconfident in models and links, half the dependence, pooled outlets
-        psi = 0.6 * w.psi + 0.4 * np.eye(5)
-        pooled = np.array([world.profile(world.STANCE[y]) for y in (0, 1)])
-        full = replace(real, tc=0.3, tm=0.3, psi=psi, outlets=None, stance=pooled)
+        full = _wrong(real)
     b = {"full": full, "copies": belief.fold_all(full)}
     rules = {k: ag.tune(v, claims[40:], links[40:], game) for k, v in b.items()}
     modes = {"both": ag.BOTH, "articles": ag.ARTICLES}
     out = _arms(b, real, claims[:40], links[:40], game, rules, modes, 1000 * i)
-    more = {"fixed": ag.BASE, "one-step": ag.MYOPIC}
+    more = {"fixed": ag.BASE, "one-step": ag.MYOPIC, "any article": ag.ANY}
     out.update(_arms({"full": full}, real, claims[:40], links[:40], game, rules, more, 1000 * i))
     return out
 
 
-def _audit_rows(rng, r, budget=60, repeats=40):
+def _audit_rows(rng, r, budget=60, repeats=40, mix=0.25):
     row = {}
     for k, s in audit.scores(r["var"], r["prob"]).items():
-        des = audit.Design(audit.allocate(s, budget), budget)
+        des = audit.Design(audit.allocate(s, budget, mix), budget)
+        row[f"{k}/smallest odds"] = des.p.min()
         hit, half = np.zeros(4), np.zeros(4)
         target, err = r["human"].mean(1), np.zeros(4)
         for _ in range(repeats):
@@ -152,13 +176,14 @@ def _audit_rows(rng, r, budget=60, repeats=40):
 
 
 def run_c1(name, i):
-    tc, tm, quality = JOINT[name]
+    tc, tm, quality, opt = C1[name]
     rng = _rng("c1", name, i)
     w = world.new_params(rng, tc, tm)
     claims = world.draw_claims(rng, w, 311)
-    r = attribution(rng, belief.truth(w), claims, _found(rng, claims, quality),
+    b = belief.truth(w)
+    r = attribution(rng, _wrong(b) if opt.get("wrong") else b, claims, _found(rng, claims, quality),
                     world.LINKS[quality])  # fmt: skip
-    return _audit_rows(rng, r)
+    return _audit_rows(rng, r, mix=opt.get("mix", 0.25))
 
 
 def _predict(b, claims, links):

@@ -9,8 +9,17 @@ import pytest
 
 pytest.importorskip("numba")
 
-from carcux_fusion.j24sim import agent, audit, belief, engine, stages, world  # noqa: E402
+from carcux_fusion.j24sim import (  # noqa: E402
+    agent,
+    audit,
+    belief,
+    engine,
+    recurrence,
+    stages,
+    world,
+)
 from carcux_fusion.j24sim.__main__ import main  # noqa: E402
+from carcux_fusion.j24sim.summary import summary  # noqa: E402
 
 
 def test_message_passing_matches_enumeration():
@@ -137,3 +146,25 @@ def test_learning_finds_dependence_and_its_absence():
         claims = world.draw_claims(rng, w, 218, "heavy")
         b = belief.fit(belief.Data(claims, [c.links for c in claims]))["belief"]
         assert abs(b.tc - tau) < 0.25 and abs(b.tm - tau) < 0.25
+
+
+def test_a_rule_can_read_first_and_check_later():
+    rng = np.random.default_rng(9)
+    w = world.new_params(rng, 0.6, 0.6)
+    game = agent.Game(budget=4.0, abstain=0.45)
+    for i, c in enumerate(world.draw_claims(rng, w, 8)):
+        # three articles, then the other model on those three; the 0.25 left buys nothing
+        *_, new, extra, rd = agent.play(belief.truth(w), c.links, c, game, agent.BASE, 4, -1, i)
+        assert (new, extra) == (3, 3) and ((rd >= 0).sum(1) == 2).sum() == 3
+
+
+def test_no_claim_gives_more_than_two_originals():
+    out = [recurrence.study(np.random.default_rng(i), 0.5) for i in range(5)]
+    assert all(0 < x["switched"] < 1 and x["measured"] in (0.0, 1.0) for x in out)
+
+
+def test_every_scenario_and_every_summary_line_runs():
+    small = [t for t in stages.tasks("c1", 2) if t[1][0] in "GS"]
+    small += [t for t in stages.tasks("c4", 2) if t[1] in ("base", "readers share errors")]
+    text = summary([stages.run(t) for t in small])
+    assert "smallest chance" in text and "any article" in text and "per unit" in text
