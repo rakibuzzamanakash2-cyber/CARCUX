@@ -231,6 +231,66 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, before any model is run on it: **a preview on AraStance**, while J24 is
+  being labelled. AraStance (Alhindi et al., 2021; Arabic) has 910 claims, 4,063 claim-article
+  pairs and one human stance per pair. It is another language, other events and one label per
+  pair, so it is reported apart, never pooled with J24, and nothing for J24 is chosen or tuned
+  on it. It has no licence we could find: it is used locally, not redistributed, and the
+  authors are asked before it enters a paper.
+
+  *Known weakness.* Every true claim comes from Reuters Arabic and every false one from three
+  fact-checking sites, so the way claims were collected may give the verdict away. The claims'
+  own four sites are removed from the articles (main view; all articles as a second view), and
+  a method that sees only how many articles were found, and no stance, is reported beside the
+  others. If it does as well as the stance methods, nothing about truth inference is claimed.
+
+  *Model.* F5 for human stances: only articles that agree or disagree carry evidence; articles
+  of one story share a hidden origin and keep its stance with probability phi, else follow
+  their outlet's rate, which is shrunk to the pooled one; labels are wrong with probability
+  0.05. Copies: J24's text rule (4-gram cosine at least 0.6 on the first 2,000 characters, or
+  60% shared title words); the agency rule is left out, as its agencies are J24's. There are
+  no publication dates, so no article is called the original.
+
+  *Tests.* Claims with at least one side-taking article; 5-fold cross-validation, 10 repeats
+  averaged, seed 2024; paired bootstrap over claims, 2,000 resamples. Primary: Brier score of
+  the forest minus the same model with every article independent, main view, all claims; it
+  passes if the 95% interval is below zero, and a gain under 0.01 is called small. Secondary,
+  without a claim: the same in claims with a copy; against the share of support, with and
+  without one vote per story; against links shuffled inside each claim (a control that should
+  lose); and, in the news itself, how often an article sides against the verdict given that
+  another of the same story, or of another story, does.
+
+  *Language models (`read`, then `recur`).* Four local models in two families read every
+  article of the claims with a related article, once, temperature 0. C3 on natural copies: D as
+  defined below (same claim, same human stance), matched inside claims, bootstrap over claims,
+  for the same model, another of its family, and the other family. A preview: one human label
+  per pair and no check of the copy links, so it cannot confirm C3.
+
+  *Power.* On made-up claims with far more copying than here, 400 claims gave intervals of
+  about plus or minus 0.015 in Brier. With about one article in eight a copy, the primary test
+  may well be inconclusive; that is then the result.
+
+  *Seen before this entry:* the label counts, 513 copies by a rule close to the one above, and
+  that articles joined by it share a stance in 88% of pairs against 69% of all related pairs.
+  No verdict was compared with any stance.
+
+  *Result, 1 January 2027 (rules pushed first, commit 0c7a1da).* 547 claims (263 true), 1,422
+  side-taking articles, 393 of them copies. **The primary test does not pass:** Brier 0.1490
+  against 0.1505, difference −0.0016 (95% interval −0.0080 to 0.0054); in the 215 claims with a
+  copy, −0.0012 (−0.0191 to 0.0147). Shuffled links did as well as the detected ones (forest
+  minus shuffled +0.0012, −0.0038 to 0.0062), so this preview gives no evidence that knowing
+  which articles are copies helps. The stance methods clearly beat the one that sees only
+  article numbers (forest minus it −0.0814, −0.1028 to −0.0581; AUC 0.835 against 0.669). In
+  the news itself, given an article that sides against the verdict, another of the same story
+  does so too in 97% of pairs and one of another story in 83% (difference 0.14, 0.05 to 0.23).
+
+  *Exploratory, after seeing this.* Treating all articles of a claim as sharing one source gave
+  log loss 0.442 against 0.532 for independent articles (difference −0.090, −0.144 to −0.039)
+  and Brier 0.1431 (−0.0074, −0.0161 to 0.0005). Articles on one claim go wrong together far
+  beyond detected copying. This was chosen after the results and needs a test on other data; a
+  claim-wide shared source is a candidate comparison for J24, to be registered before any
+  human stance label is analysed.
+
 - 29 December 2026, before any human stance label is analysed, before any of the methods
   below is run on J24, and before the simulations below are run at full size: **the plan
   for Paper 1** (Technical Specification v1.3 and its Amendment 1). It adds to this
