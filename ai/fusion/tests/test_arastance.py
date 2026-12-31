@@ -82,3 +82,9 @@ def test_reading_saves_resumes_and_is_measured(tmp_path, monkeypatch):
     assert ar.parse("**Disagree**") == "Disagree" and ar.parse("no idea") is None
     rep = ar.recur(claims, out, {"m:1": "f"}, log=lambda *_: None)
     assert rep["accuracy"]["m:1"] == 0 and rep["answered"]["m:1"] == 1
+
+
+def test_the_exploratory_view_runs():
+    rep = ar.explore(world(np.random.default_rng(3), 60), repeats=1, log=lambda *_: None)
+    assert rep["independent"]["brier_minus_independent"] == [0, 0, 0]
+    assert sum(rep["claims_with_two_or_more_sides_taken"].values()) == 60

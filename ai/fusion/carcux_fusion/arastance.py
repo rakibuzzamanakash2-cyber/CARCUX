@@ -278,6 +278,55 @@ METHODS = {
 }
 
 
+def _one_source(claims):
+    """Every article of a claim treated as one story: the strongest shared source."""
+    return [Claim(c.key, c.text, c.y, [Article(a.outlet, a.stance, "", "") for a in c.articles])
+            for c in claims]  # fmt: skip
+
+
+def explore(claims, repeats=10, folds=5, log=print):
+    """Added after the registered results were seen: is the dependence wider than copying?"""
+    use = [c for c in claims if any(a.stance in FIRM for a in c.articles)]
+    y, rng = np.array([c.y for c in use]), np.random.default_rng(SEED)
+    sets = {
+        "independent": (use, False),
+        "stories": (use, True),
+        "whole claim": (_one_source(use), True),
+    }
+    pred = {k: np.zeros(len(use)) for k in sets}
+    for _ in range(repeats):
+        fold = np.empty(len(use), int)
+        for v in (0, 1):
+            i = rng.permutation(np.flatnonzero(y == v))
+            fold[i] = np.arange(len(i)) % folds
+        for k in range(folds):
+            for name, (cs, on) in sets.items():
+                m = Forest(on).fit([cs[i] for i in np.flatnonzero(fold != k)])
+                te = np.flatnonzero(fold == k)
+                pred[name][te] += m.predict([cs[i] for i in te]) / repeats
+    rng, rep = np.random.default_rng(SEED), {}
+    log("  EXPLORATORY, chosen after the results above:")
+    for k, p in pred.items():
+        sq, lg = (p - y) ** 2, -np.log(np.where(y == 1, p, 1 - p) + 1e-12)
+        if k == "independent":
+            sq0, lg0 = sq, lg
+        rep[k] = {"brier": float(sq.mean()), "logloss": float(lg.mean()), "ece": ece(y, p),
+                  "brier_minus_independent": boot(sq - sq0, rng),
+                  "logloss_minus_independent": boot(lg - lg0, rng)}  # fmt: skip
+        d = ["{:+.4f} [{:+.4f}, {:+.4f}]".format(*rep[k][f"{n}_minus_independent"])
+             for n in ("brier", "logloss")]  # fmt: skip
+        log(f"  {k:12s} Brier {sq.mean():.4f}  log loss {lg.mean():.3f}  ECE {ece(y, p):.3f}   "
+            f"minus independent: Brier {d[0]}, log loss {d[1]}")  # fmt: skip
+    mixed = Counter()
+    for c in use:
+        v = {a.stance for a in c.articles if a.stance in FIRM}
+        if sum(a.stance in FIRM for a in c.articles) > 1:
+            mixed[f"{'true' if c.y else 'false'}, {'both sides' if len(v) > 1 else v.pop()}"] += 1
+    rep["claims_with_two_or_more_sides_taken"] = dict(mixed)
+    log(f"  claims with two or more side-taking articles: {dict(mixed)}")
+    return rep
+
+
 def auc(y, p):
     pos, neg = p[y == 1], p[y == 0]
     return float(((pos[:, None] > neg).mean() + (pos[:, None] >= neg).mean()) / 2)
@@ -502,7 +551,8 @@ def main(argv=None) -> int:
         rep = {}
         for name, drop in (("main: without the claims' own sites", True), ("all articles", False)):
             print(f"\n{name}")
-            rep[name] = evaluate(load(a.data, drop))
+            claims = load(a.data, drop)
+            rep[name] = {"registered": evaluate(claims), "exploratory": explore(claims)}
     (a.out / f"{a.command}.json").write_text(json.dumps(rep, indent=1, default=float), "utf-8")
     return 0
 

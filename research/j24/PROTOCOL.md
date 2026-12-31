@@ -274,6 +274,23 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   that articles joined by it share a stance in 88% of pairs against 69% of all related pairs.
   No verdict was compared with any stance.
 
+  *Result, 1 January 2027 (rules pushed first, commit 0c7a1da).* 547 claims (263 true), 1,422
+  side-taking articles, 393 of them copies. **The primary test does not pass:** Brier 0.1490
+  against 0.1505, difference −0.0016 (95% interval −0.0080 to 0.0054); in the 215 claims with a
+  copy, −0.0012 (−0.0191 to 0.0147). Shuffled links did as well as the detected ones (forest
+  minus shuffled +0.0012, −0.0038 to 0.0062), so this preview gives no evidence that knowing
+  which articles are copies helps. The stance methods clearly beat the one that sees only
+  article numbers (forest minus it −0.0814, −0.1028 to −0.0581; AUC 0.835 against 0.669). In
+  the news itself, given an article that sides against the verdict, another of the same story
+  does so too in 97% of pairs and one of another story in 83% (difference 0.14, 0.05 to 0.23).
+
+  *Exploratory, after seeing this.* Treating all articles of a claim as sharing one source gave
+  log loss 0.442 against 0.532 for independent articles (difference −0.090, −0.144 to −0.039)
+  and Brier 0.1431 (−0.0074, −0.0161 to 0.0005). Articles on one claim go wrong together far
+  beyond detected copying. This was chosen after the results and needs a test on other data; a
+  claim-wide shared source is a candidate comparison for J24, to be registered before any
+  human stance label is analysed.
+
 - 29 December 2026, before any human stance label is analysed, before any of the methods
   below is run on J24, and before the simulations below are run at full size: **the plan
   for Paper 1** (Technical Specification v1.3 and its Amendment 1). It adds to this
