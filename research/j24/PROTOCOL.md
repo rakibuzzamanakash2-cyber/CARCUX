@@ -231,6 +231,42 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 2: a source shared by the whole claim** (before any human stance
+  label of J24 is analysed, and before the Emergent data are seen). The AraStance preview
+  below failed its main test and pointed to why: articles on one claim go wrong together even
+  where their texts are not linked. The registered primary test of J24 does not change and is
+  reported whatever it shows. This adds a model and its comparisons beside it.
+
+  *Model (`carcux_fusion.shared_source`).* F5s adds a level above F5. Each claim has one hidden
+  source with its own side. Every story, and every article that is alone, follows it with
+  probability psi, else has its own origin; an article of a story keeps its origin's side with
+  probability phi, else follows its outlet. psi = 0 is F5, and psi = phi = 0 the independent
+  model, so nothing is assumed: both are learned from the training claims.
+
+  *Checked on made-up claims.* 40 data sets per case, 440 training claims: with neither, one or
+  both kinds of dependence, phi and psi are recovered within 0.1 (true psi 0.8, estimated
+  0.79; true 0, at most 0.09); a weak psi of 0.3 is underestimated (0.18). Its mean log loss
+  was never worse than that of the independent model or of F5 in any case.
+
+  *AraStance is development data for this model*, since the idea came from it; its numbers are
+  no evidence. There: log loss 0.446 against 0.532 (independent) and 0.499 (F5); without
+  story links 0.443, so the links added nothing once the shared source was in.
+
+  *Confirmation 1, Emergent* (Ferreira and Vlachos, 2016; English). Claims labelled true or
+  false (unverified ones are left out); "for" is agree, "against" disagree, "observing" takes
+  no side; one row per article, the last version if there are several; copies by the rules
+  used for AraStance, on headlines and, where found, texts. Same cross-validation and
+  bootstrap. Primary: log loss of F5s minus the independent model; it passes if the 95%
+  interval is below zero. Log loss, because the fault being fixed is overconfidence; Brier is
+  reported beside it. Secondary: F5s minus F5, and F5s with and without story links. If
+  Emergent behaved like AraStance, 200 claims would pass 73% of the time and 300 nearly
+  always (Brier only 8% and 22%).
+
+  *Confirmation 2, J24.* Setting H, View B, the registered folds and bootstrap over events:
+  F5s minus the independent model and F5s minus F5, log loss, Brier beside it. They join the
+  Holm-adjusted secondary tests. If F5 fails and F5s passes, the paper says that articles
+  share sources beyond visible copying, and does not say that copy links helped.
+
 - 1 January 2027, before any model is run on it: **a preview on AraStance**, while J24 is
   being labelled. AraStance (Alhindi et al., 2021; Arabic) has 910 claims, 4,063 claim-article
   pairs and one human stance per pair. It is another language, other events and one label per
