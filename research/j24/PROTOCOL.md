@@ -262,6 +262,14 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   Emergent behaved like AraStance, 200 claims would pass 73% of the time and 300 nearly
   always (Brier only 8% and 22%).
 
+  *Fixed before the run.* The file was found in a public research repository
+  (thanhan/fc-aaai18). Only its columns and the counts of single columns were looked at, never
+  stance together with verdict: 71 claims are true, 130 false, 139 unknown. The stance is
+  `articleStance` (the whole article) in the article's last version; empty and "ignoring" take
+  no side. Two further views, without a claim: the first version, and the headline's stance.
+  The last version may have been written after the claim was settled; both models see the
+  same articles, so this does not favour one, but it can make the claims look easier.
+
   *Confirmation 2, J24.* Setting H, View B, the registered folds and bootstrap over events:
   F5s minus the independent model and F5s minus F5, log loss, Brier beside it. They join the
   Holm-adjusted secondary tests. If F5 fails and F5s passes, the paper says that articles

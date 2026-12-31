@@ -13,11 +13,13 @@ not discounted by assumption.
     python -m carcux_fusion.shared_source simulate --out DIR
     python -m carcux_fusion.shared_source power --data ARASTANCE_DIR --out DIR
     python -m carcux_fusion.shared_source fit --data ARASTANCE_DIR --out DIR
+    python -m carcux_fusion.shared_source emergent --data url-versions-2015-06-14.csv --out DIR
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 from collections import defaultdict
@@ -219,6 +221,34 @@ def simulate(sets=40, train=440, test=4000, log=print) -> dict:
 
 # ------------------------------------------------------------------ real claims
 
+SIDES = {"for": "Agree", "against": "Disagree", "observing": "Discuss"}
+
+
+def load_emergent(path: Path, version="last", column="articleStance") -> list[Claim]:
+    """Claims judged true or false, one row per article (its last version, or its first)."""
+    csv.field_size_limit(10**9)
+    best: dict[tuple, dict] = {}
+    with path.open(encoding="utf-8", errors="replace", newline="") as fh:
+        for r in csv.DictReader(fh):
+            if r["claimTruthiness"] not in ("true", "false"):
+                continue
+            k, v = (r["claimId"], r["articleId"]), int(float(r["articleVersion"] or 0))
+            old = int(float(best[k]["articleVersion"] or 0)) if k in best else None
+            if old is None or (v > old if version == "last" else v < old):
+                best[k] = r
+    out: dict[str, Claim] = {}
+    for (claim, _), r in best.items():
+        c = out.setdefault(
+            claim, Claim(claim, r["claimHeadline"], int(r["claimTruthiness"] == "true"))
+        )
+        c.articles.append(
+            Article(ar.site(r["articleUrl"]), SIDES.get(r[column], "Unrelated"),
+                    r["articleHeadline"], r["articleBody"], idx=len(c.articles))
+        )  # fmt: skip
+    for c in out.values():
+        ar.mark_stories(c.articles)
+    return list(out.values())
+
 
 def folds(y, rng, k=5):
     f = np.empty(len(y), int)
@@ -243,6 +273,11 @@ def crossval(claims, models=None, repeats=10) -> tuple[np.ndarray, dict]:
 
 
 def compare(claims, log=print) -> dict:
+    use = [c for c in claims if any(a.stance in FIRM for a in c.articles)]
+    side = [a for c in use for a in c.articles if a.stance in FIRM]
+    copies = len(side) - sum(len({a.story for a in c.articles if a.stance in FIRM}) for c in use)
+    log(f"  {len(use)} claims ({sum(c.y for c in use)} true), {len(side)} articles that take a "
+        f"side, {copies} of them copies")  # fmt: skip
     y, pred = crossval(claims)
     rng, rep = np.random.default_rng(SEED), {}
     for k, p in pred.items():
@@ -284,13 +319,20 @@ def power(claims, sizes=(100, 150, 200, 250, 300), sets=60, log=print) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="The shared-source model")
-    ap.add_argument("command", choices=("simulate", "power", "fit"))
+    ap.add_argument("command", choices=("simulate", "power", "fit", "emergent"))
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--data", type=Path)
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     if a.command == "simulate":
         rep = simulate()
+    elif a.command == "emergent":
+        rep = {}
+        for name, kw in (("REGISTERED: last version, stance of the whole article", {}),
+                         ("first version", {"version": "first"}),
+                         ("stance of the headline", {"column": "articleHeadlineStance"})):  # fmt: skip
+            print(name)
+            rep[name] = compare(load_emergent(a.data, **kw))
     else:
         claims = ar.load(a.data)
         rep = power(claims) if a.command == "power" else compare(claims)

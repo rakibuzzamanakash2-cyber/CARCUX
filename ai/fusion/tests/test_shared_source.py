@@ -70,3 +70,21 @@ def test_it_finds_a_shared_source_and_its_absence():
     for psi in (0.0, 0.8):
         m = ss.SharedSource().fit(ss.world(np.random.default_rng(3), 1500, 0.9, psi))
         assert abs(m.phi - 0.9) < 0.1 and abs(m.psi - psi) < 0.15
+
+
+def test_loading_emergent(tmp_path):
+    head = "claimId,claimHeadline,claimTruthiness,articleId,articleUrl,articleVersion,"
+    head += "articleHeadline,articleStance,articleHeadlineStance,articleBody"
+    text = "the same words in both articles " * 5
+    rows = [f"c1,C,true,a1,http://www.x.com/1,1,H1,observing,for,{text}",
+            f"c1,C,true,a1,http://www.x.com/1,2,H1,for,against,{text}",
+            f"c1,C,true,a2,http://y.com/1,1,H2,against,for,{text}",
+            "c1,C,true,a3,http://z.com/1,1,Else,,,other",
+            "c2,D,unknown,a4,http://z.com/1,1,H,for,for,other"]  # fmt: skip
+    (tmp_path / "e.csv").write_text("\n".join([head, *rows]), "utf-8")
+    (c,) = ss.load_emergent(tmp_path / "e.csv")
+    assert c.y == 1 and [a.stance for a in c.articles] == ["Agree", "Disagree", "Unrelated"]
+    assert [a.outlet for a in c.articles] == ["x.com", "y.com", "z.com"]
+    assert c.articles[0].story == c.articles[1].story != c.articles[2].story
+    (f,) = ss.load_emergent(tmp_path / "e.csv", version="first", column="articleHeadlineStance")
+    assert [a.stance for a in f.articles[:2]] == ["Agree", "Agree"]
