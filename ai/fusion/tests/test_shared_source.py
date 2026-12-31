@@ -88,3 +88,12 @@ def test_loading_emergent(tmp_path):
     assert c.articles[0].story == c.articles[1].story != c.articles[2].story
     (f,) = ss.load_emergent(tmp_path / "e.csv", version="first", column="articleHeadlineStance")
     assert [a.stance for a in f.articles[:2]] == ["Agree", "Agree"]
+
+
+def test_the_tempered_rival_softens_overconfident_claims():
+    rng = np.random.default_rng(5)
+    train, test = ss.world(rng, 300, 0.9, 0.8), ss.world(rng, 800, 0.9, 0.8)
+    y = np.array([c.y for c in test])
+    plain = ss.logloss(y, ss.MODELS["independent"]().fit(train).predict(test)).mean()
+    m = ss.Tempered().fit(train)
+    assert m.v[0] < 1 and ss.logloss(y, m.predict(test)).mean() < plain

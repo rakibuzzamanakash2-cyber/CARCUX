@@ -270,9 +270,28 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   The last version may have been written after the claim was settled; both models see the
   same articles, so this does not favour one, but it can make the claims look easier.
 
+  *Result of Confirmation 1 (1 January 2027): the registered test passed.* 169 claims with an
+  article that takes a side (62 true), 1,023 such articles, 668 of them copies. Log loss of
+  F5s 0.330 against 0.519 for the independent model: -0.189 (-0.404 to -0.031). It also held
+  in the two further views: -0.152 (-0.292 to -0.037) and -0.111 (-0.230 to -0.017).
+  Not shown: Brier -0.010 (-0.025 to 0.002); F5s minus F5 -0.027 (-0.072 to 0.006); story
+  links on top of the shared source +0.008 (-0.007 to 0.029). phi 0.56, psi 0.50.
+
+  *Its limits, looked at after the result.* (1) The gain is carried by a few claims where the
+  independent model was almost certain and wrong: without the three most helped claims it is
+  -0.041, without the ten most helped +0.029 (taking out the best cases always lowers it, but
+  the size matters). On 87% of the claims F5s is slightly worse. (2) A plain correction of the
+  independent model's confidence (one slope and one shift, learned in training) reaches 0.360;
+  F5s minus it is -0.030 (-0.083 to 0.024), so Emergent does not show that F5s is better than
+  that; on AraStance, the development data, it was -0.041 (-0.066 to -0.019). (3) The verdicts
+  of Emergent were given by journalists who read these same articles. So the claim is: counting
+  dependent articles as independent makes a model overconfident, and modelling the dependence
+  repairs this on a second data set. That the hidden source is the best way to do it is open.
+
   *Confirmation 2, J24.* Setting H, View B, the registered folds and bootstrap over events:
-  F5s minus the independent model and F5s minus F5, log loss, Brier beside it. They join the
-  Holm-adjusted secondary tests. If F5 fails and F5s passes, the paper says that articles
+  F5s minus the independent model, F5s minus F5 and, added after Confirmation 1, F5s minus the
+  tempered independent model, log loss, Brier beside it. They join the Holm-adjusted secondary
+  tests. If F5 fails and F5s passes, the paper says that articles
   share sources beyond visible copying, and does not say that copy links helped.
 
 - 1 January 2027, before any model is run on it: **a preview on AraStance**, while J24 is

@@ -150,6 +150,32 @@ MODELS = {
 }
 
 
+class Tempered:
+    """The rival a reviewer would name: independent articles, then one slope and one shift on
+    the log odds, learned inside the training claims."""
+
+    def fit(self, claims):
+        y, rng = np.array([c.y for c in claims]), np.random.default_rng(1)
+        make, z, fo = MODELS["independent"], np.zeros(len(claims)), folds(y, rng)
+        for k in range(5):
+            tr, te = [claims[i] for i in np.flatnonzero(fo != k)], np.flatnonzero(fo == k)
+            z[te] = self._odds(make().fit(tr).predict([claims[i] for i in te]))
+        self.v = minimize(
+            lambda v: np.logaddexp(0, -(2 * y - 1) * (v[0] * z + v[1])).sum() + v[1] ** 2 / 8,
+            [0.5, 0.0],
+        ).x
+        self.m = make().fit(claims)
+        return self
+
+    @staticmethod
+    def _odds(p):
+        p = np.clip(p, 1e-12, 1 - 1e-12)
+        return np.log(p / (1 - p))
+
+    def predict(self, claims):
+        return _sig(self.v[0] * self._odds(self.m.predict(claims)) + self.v[1])
+
+
 def logloss(y, p):
     return -np.log(np.where(y == 1, p, 1 - p) + 1e-12)
 
@@ -300,6 +326,23 @@ def compare(claims, log=print) -> dict:
     return rep
 
 
+def limits(claims, log=print) -> dict:
+    """Chosen after the result was seen: is it only calibration, and how few claims carry it?"""
+    models = {k: MODELS[k] for k in ("independent", "stories (v1.3)", "shared source")}
+    y, pred = crossval(claims, {**models, "tempered": Tempered})
+    loss = {k: logloss(y, p) for k, p in pred.items()}
+    rep = {k: float(v.mean()) for k, v in loss.items()}
+    for a, b in (("shared source", "tempered"), ("tempered", "independent"),
+                 ("stories (v1.3)", "independent")):  # fmt: skip
+        d = ar.boot(loss[a] - loss[b], np.random.default_rng(SEED))
+        rep[f"{a} minus {b}"] = d
+        log(f"  {a} minus {b}: log loss {d[0]:+.4f} [{d[1]:+.4f}, {d[2]:+.4f}]")
+    d = np.sort(loss["shared source"] - loss["independent"])
+    rep["without the k most helped claims"] = {k: float(d[k:].mean()) for k in (1, 3, 5, 10)}
+    log(f"  shared source minus independent: {rep['without the k most helped claims']}")
+    return rep
+
+
 def power(claims, sizes=(100, 150, 200, 250, 300), sets=60, log=print) -> dict:
     """If a second data set behaved like this one, how often would its interval exclude zero?"""
     use, rep = [c for c in claims if any(a.stance in FIRM for a in c.articles)], {}
@@ -328,11 +371,16 @@ def main(argv=None) -> int:
         rep = simulate()
     elif a.command == "emergent":
         rep = {}
-        for name, kw in (("REGISTERED: last version, stance of the whole article", {}),
-                         ("first version", {"version": "first"}),
-                         ("stance of the headline", {"column": "articleHeadlineStance"})):  # fmt: skip
+        views = {
+            "REGISTERED: last version, stance of the whole article": {},
+            "first version": {"version": "first"},
+            "stance of the headline": {"column": "articleHeadlineStance"},
+        }
+        for name, kw in views.items():
             print(name)
             rep[name] = compare(load_emergent(a.data, **kw))
+        print("limits (looked at after the result)")
+        rep["limits"] = limits(load_emergent(a.data))
     else:
         claims = ar.load(a.data)
         rep = power(claims) if a.command == "power" else compare(claims)
