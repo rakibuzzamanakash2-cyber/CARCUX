@@ -231,6 +231,65 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 7: the value of a check is learned** (before the test below was run).
+
+  *Cause of the losses in Amendment 6.* The planned gain was set against the real drop in log loss
+  on held-out claims. It was too low for first checks (COVID-19: planned 0.074, real 0.130) and
+  too high for later ones (Climate-FEVER: second check 0.213 and 0.130, third 0.132 and 0.068), so
+  checks went to claims that were already settled. The guess in Amendment 6 was right in that the
+  planner curve does not know when a claim is settled.
+
+  *Repair* (`carcux_fusion.budget`). On training claims, held out from the planner curve in 3
+  parts, up to 5 checks per claim are made and the real drop in log loss is regressed, with
+  weights that cannot be negative, on the planned gain, on the doubt left in the verdict, and on
+  both again for a first check. The next check goes to the highest learned value. The verdict
+  curve, the same for every way, may now count the readings differently once something has been
+  checked (two more numbers). Nothing is set by hand per data set.
+
+  *Development data, no evidence.* AraStance, Emergent, Climate-FEVER and COVID-19 news. In a
+  first version at 1 check per claim, log loss of ours / best rival of the five: 0.392 / 0.417,
+  0.419 / 0.475, 0.238 / 0.259, 0.323 / 0.336. Final code, in the order of the tests:
+  Climate-FEVER passed five of five, COVID-19 four (the fifth: -0.011, -0.027 to 0.007).
+
+  *Confirmation 1e, Factcheck-Bench* (Wang et al. 2024; public repository). Claims taken from
+  answers of a chatbot, judged true or false by people; five web texts for each with a human
+  stance. Seen so far: the columns, the counts of single columns, and that every claim is found in
+  one of the 94 answers. Never stance together with verdict. Complete or partial support is
+  agree, refute disagree, irrelevant takes no side; claims without enough evidence are left out.
+  Claims from the same answer are kept in one fold and resampled together. Two readers, 5 folds,
+  4 repeats, 2,000 resamples, as before.
+
+  *Tests*, the five of Amendment 6 in the same order, at 1 check per claim. Without a claim: 0.5
+  and 2 checks, Brier, the plan without learning, the same number per claim with our choice, one
+  answer in ten wrong. The method is not changed after the run, and the result is reported
+  whatever it is.
+
+  *Result (1 January 2027): all five tests passed.* 631 claims (472 true), 3,155 texts, 341
+  copies, readers 57 and 61% right. Log loss of ours at 1 check per claim 0.429. Ours minus
+  (1) random -0.068 (-0.097 to -0.042); (2) AI error, drawn -0.062 (-0.087 to -0.037); (3) claim
+  doubt -0.056 (-0.094 to -0.020); (4) AI error -0.033 (-0.060 to -0.005); (5) the same number per
+  claim where the readers differ -0.022 (-0.041 to -0.004). There was one run.
+
+  *Beside the tests, and against us.* (a) At exactly 1 check per claim ours gave every claim one
+  check, the same as "equal, ours": here the gain came from the choice of the article and not
+  from sharing the budget. (b) Against the plan without learning the difference is not clear
+  (-0.016, -0.041 to 0.008); the learning is shown to help on Climate-FEVER only (-0.050, -0.075
+  to -0.024), which is development data. (c) With one answer in ten wrong, ours still beats random,
+  AI error drawn and claim doubt, but no longer AI error (-0.006, -0.032 to 0.018) or the same
+  number where the readers differ (+0.005, -0.020 to 0.032); at 2 checks the same number per claim
+  with our choice is better (0.046, 0.017 to 0.077). (d) At 0.5 checks only random, AI error drawn
+  and equal random are clearly beaten.
+
+  *Development data, final code.* AraStance and Climate-FEVER five of five, COVID-19 four of five,
+  Emergent (166 claims) one of five: ours has the lowest log loss there too, but the intervals are
+  wide.
+
+  *What may be said.* With answers that are right, at one check per claim, the method beats the
+  ideas of the closest papers and the simple rules on a new data set. Not shown: that it holds for
+  language models as readers, for news events such as J24, or when people often answer wrongly.
+
+  *J24.* The learned value takes the place of the planned gain in the five secondary tests.
+
 - 1 January 2027, **Amendment 6: one budget over all claims** (before the test below was run).
 
   *Why.* In Amendment 5 every claim got the same number of checks, and against the rule "check
