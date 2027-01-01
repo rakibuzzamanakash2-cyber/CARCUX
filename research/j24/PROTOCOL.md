@@ -231,6 +231,46 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 5: which article to check** (before the test below was run).
+
+  *Result of Amendment 4: failed.* 775 claims of AraStance and Emergent, readers 55 to 68% right.
+  Without checks our model had log loss 0.550 against 0.474 for the curve, +0.076 (0.042 to
+  0.110); with 2 checks +0.039 (-0.004 to 0.079). None of the four tests passed.
+
+  *Why (looked at after the result).* The model takes a reader's slips to be the same for true
+  and false claims. They are not: in AraStance the first reader sees support in 42% of the
+  articles that support a true claim and in 13% of those that support a false one (0.66 and 0.64
+  in Emergent). Letting the slips differ by verdict did not repair it: the model then counts
+  every slip as separate evidence and is overconfident (calibration slope 0.68 and 0.44).
+  **This touches C2 as well**, whose error model has the same assumption: P(reading | stance) by
+  verdict is now a required check of C2 on real readings, before tau is interpreted; where it
+  differs, C2 is reported with error tables by verdict as a sensitivity analysis.
+
+  *New design* (`carcux_fusion.choose_check`). The verdict stays with a curve on shares; the
+  algorithm chooses the checks. For each unchecked article it takes the likely answers, given
+  both readings and any checked copy, and the verdict after each answer, and picks the article
+  whose answer carries most information about the verdict (a weighted Jensen-Shannon
+  divergence). The planner learns from randomly checked training claims; the final curve from
+  training claims checked in the same way as the test claims. All ways of choosing use the same
+  curve, so only the choice differs.
+
+  *Development data, no evidence.* A first version had, with 1 check, log loss 0.399 against
+  0.423 (readers differ) and 0.447 (random) on AraStance, and 0.462, 0.479 and 0.495 on Emergent.
+
+  *Confirmation 1c, COVID-19 news.* The pages of Amendment 3, all stances kept, fact-checkers
+  removed, 3 to 25 pages per claim. Stances and verdicts were used in Amendment 3; machine
+  readings of them, and any choice of checks, are new. The two readers of Amendment 4 see the
+  claim and the words of the page's URL, since the pages are not in the data set. Copies count
+  only for URLs with more than 3 words. 5 folds by groups of alike claims, 4 repeats, 2,000
+  resamples of groups.
+
+  *Tests*, log loss, in this order, each only if all before it passed: (1) 1 check, ours minus
+  random; (2) 2 checks, ours minus random; (3) 1 check, ours minus checks where the readers
+  differ; (4) 2 checks, the same. The method is not changed after the run.
+
+  *J24.* Tests 1 to 4 with the language models' readings and the human stances as answers take
+  the place of those of Amendment 4 in the Holm-adjusted secondary family. Nothing else changes.
+
 - 1 January 2027, **Amendment 4: a verdict that knows its readers make mistakes, and the check
   that matters most** (before the test below was run). Confirmation 1b showed that no model
   does clearly better than a curve on the share of support when the stances are right. In CARCUX
