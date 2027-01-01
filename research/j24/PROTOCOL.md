@@ -231,6 +231,38 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 4: a verdict that knows its readers make mistakes, and the check
+  that matters most** (before the test below was run). Confirmation 1b showed that no model
+  does clearly better than a curve on the share of support when the stances are right. In CARCUX
+  the stances are read by language models, and there the gap is large: on made-up claims the
+  log loss with all parameters known is 0.40 to 0.50 with model readings and 0.26 to 0.48 with
+  true stances. So the gain is sought in the readings, not in another formula.
+
+  *The method* (`carcux_fusion.checked_lean`). One likelihood with three learned layers: the lean
+  of the claim (Amendment 3), the stances with copies, and the readings of two models with the
+  traps of C2. It gives the verdict from readings alone. With a budget of checks by a person it
+  names, one at a time, the article whose true stance has the highest mutual information with
+  the verdict, which is the expected drop in log loss. Developed on made-up claims only.
+
+  *The test* (`carcux_fusion.reader_test`). Real articles, copies, human stances and verdicts of
+  AraStance and Emergent. Their stances and verdicts are development data of earlier amendments;
+  the machine readings are new. Two small readers (a linear model on words; boosted trees on
+  overlap and topics) are trained on the stances of other claims, 10 folds by groups of alike
+  claims, so their slips are real, though not those of the paper's language models. Claims with
+  3 to 25 articles. The verdict models are trained in 5 folds on other groups. A check returns
+  the human stance. The curve is trained on claims checked in the same way as the test claims.
+
+  *Tests*, log loss with 2 checks unless said, both sets together, 2,000 resamples of groups,
+  in this order, each only if all before it passed: (1) our model with our checks minus the
+  curve with checks where the readers differ; (2) our checks minus random checks, our model;
+  (3) our checks minus checks where the readers differ, our model; (4) without checks, our model
+  minus the curve. Without a claim: each set alone, Brier, the curve with our checks, a richer
+  curve, and our model without traps, links or lean. The method is not changed after the run.
+
+  *J24.* Added as secondary tests in the Holm-adjusted family, with the language models'
+  readings and the human stances as answers: tests 1 to 4. The primary test and C1 to C4 stay
+  as registered; the gain of a check is part of C4's family of decisions, as a third action.
+
 - 1 January 2027, **Amendment 3: the lean of a claim, and a third data set** (before the COVID-19
   data below are scored and before any human stance label of J24 is analysed). Confirmation 1
   left open whether the shared source is better than simpler repairs. Two causes were found on
