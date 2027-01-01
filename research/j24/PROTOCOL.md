@@ -264,6 +264,30 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   answer in ten wrong. The method is not changed after the run, and the result is reported
   whatever it is.
 
+  *Result (1 January 2027): all five tests passed.* 631 claims (472 true), 3,155 texts, 341
+  copies, readers 57 and 61% right. Log loss of ours at 1 check per claim 0.429. Ours minus
+  (1) random -0.068 (-0.097 to -0.042); (2) AI error, drawn -0.062 (-0.087 to -0.037); (3) claim
+  doubt -0.056 (-0.094 to -0.020); (4) AI error -0.033 (-0.060 to -0.005); (5) the same number per
+  claim where the readers differ -0.022 (-0.041 to -0.004). There was one run.
+
+  *Beside the tests, and against us.* (a) At exactly 1 check per claim ours gave every claim one
+  check, the same as "equal, ours": here the gain came from the choice of the article and not
+  from sharing the budget. (b) Against the plan without learning the difference is not clear
+  (-0.016, -0.041 to 0.008); the learning is shown to help on Climate-FEVER only (-0.050, -0.075
+  to -0.024), which is development data. (c) With one answer in ten wrong, ours still beats random,
+  AI error drawn and claim doubt, but no longer AI error (-0.006, -0.032 to 0.018) or the same
+  number where the readers differ (+0.005, -0.020 to 0.032); at 2 checks the same number per claim
+  with our choice is better (0.046, 0.017 to 0.077). (d) At 0.5 checks only random, AI error drawn
+  and equal random are clearly beaten.
+
+  *Development data, final code.* AraStance and Climate-FEVER five of five, COVID-19 four of five,
+  Emergent (166 claims) one of five: ours has the lowest log loss there too, but the intervals are
+  wide.
+
+  *What may be said.* With answers that are right, at one check per claim, the method beats the
+  ideas of the closest papers and the simple rules on a new data set. Not shown: that it holds for
+  language models as readers, for news events such as J24, or when people often answer wrongly.
+
   *J24.* The learned value takes the place of the planned gain in the five secondary tests.
 
 - 1 January 2027, **Amendment 6: one budget over all claims** (before the test below was run).
