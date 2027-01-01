@@ -252,7 +252,12 @@ def load_covid(folder: Path, part="news", checkers=False, every=False) -> list[C
         if not every:  # only the articles that take a side
             c.articles = [a for a in c.articles if a.stance in FIRM]
         if c.articles:
+            titles = [a.title for a in c.articles]
+            for a in c.articles:  # three words or fewer cannot show a copy
+                a.title = a.title if a.title.count(" ") > 2 else ""
             ar.mark_stories(c.articles)
+            for a, t in zip(c.articles, titles, strict=True):
+                a.title = t
             out.append(c)
     return out
 
