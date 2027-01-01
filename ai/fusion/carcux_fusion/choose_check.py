@@ -68,7 +68,8 @@ def stories(c):
 
 
 class Chooser:
-    def fit(self, claims, rng, budget=BUDGET):
+    def learn_answers(self, claims):
+        """How likely each stance is given both readings, and how often a copy keeps it."""
         n = np.zeros((K, K, K))
         for c in claims:
             np.add.at(n, (c.rd[:, 0], c.rd[:, 1], c.z), 1)
@@ -79,7 +80,11 @@ class Chooser:
         mid /= mid.sum(-1, keepdims=True)
         self.table = (n + 5 * mid) / (n.sum(-1, keepdims=True) + 5)  # P(stance | both readings)
         same = [c.z[j] == c.z[i] for c in claims for j, i, _ in c.links]
-        self.keep = (sum(same) + 2) / (len(same) + 4)  # how often a copy has the same stance
+        self.keep = (sum(same) + 2) / (len(same) + 4)
+        return self
+
+    def fit(self, claims, rng, budget=BUDGET):
+        self.learn_answers(claims)
         known = spend(self, claims, budget, "random", rng)
         self.after = [Verdict().fit(claims, k) for k in known]
         return self

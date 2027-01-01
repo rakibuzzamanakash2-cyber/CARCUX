@@ -231,6 +231,41 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 7: the value of a check is learned** (before the test below was run).
+
+  *Cause of the losses in Amendment 6.* The planned gain was set against the real drop in log loss
+  on held-out claims. It was too low for first checks (COVID-19: planned 0.074, real 0.130) and
+  too high for later ones (Climate-FEVER: second check 0.213 and 0.130, third 0.132 and 0.068), so
+  checks went to claims that were already settled. The guess in Amendment 6 was right in that the
+  planner curve does not know when a claim is settled.
+
+  *Repair* (`carcux_fusion.budget`). On training claims, held out from the planner curve in 3
+  parts, up to 5 checks per claim are made and the real drop in log loss is regressed, with
+  weights that cannot be negative, on the planned gain, on the doubt left in the verdict, and on
+  both again for a first check. The next check goes to the highest learned value. The verdict
+  curve, the same for every way, may now count the readings differently once something has been
+  checked (two more numbers). Nothing is set by hand per data set.
+
+  *Development data, no evidence.* AraStance, Emergent, Climate-FEVER and COVID-19 news. In a
+  first version at 1 check per claim, log loss of ours / best rival of the five: 0.392 / 0.417,
+  0.419 / 0.475, 0.238 / 0.259, 0.323 / 0.336. Final code, in the order of the tests:
+  Climate-FEVER passed five of five, COVID-19 four (the fifth: -0.011, -0.027 to 0.007).
+
+  *Confirmation 1e, Factcheck-Bench* (Wang et al. 2024; public repository). Claims taken from
+  answers of a chatbot, judged true or false by people; five web texts for each with a human
+  stance. Seen so far: the columns, the counts of single columns, and that every claim is found in
+  one of the 94 answers. Never stance together with verdict. Complete or partial support is
+  agree, refute disagree, irrelevant takes no side; claims without enough evidence are left out.
+  Claims from the same answer are kept in one fold and resampled together. Two readers, 5 folds,
+  4 repeats, 2,000 resamples, as before.
+
+  *Tests*, the five of Amendment 6 in the same order, at 1 check per claim. Without a claim: 0.5
+  and 2 checks, Brier, the plan without learning, the same number per claim with our choice, one
+  answer in ten wrong. The method is not changed after the run, and the result is reported
+  whatever it is.
+
+  *J24.* The learned value takes the place of the planned gain in the five secondary tests.
+
 - 1 January 2027, **Amendment 6: one budget over all claims** (before the test below was run).
 
   *Why.* In Amendment 5 every claim got the same number of checks, and against the rule "check
