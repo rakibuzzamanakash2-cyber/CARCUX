@@ -35,6 +35,8 @@ OFF = -30.0  # a log-odds that switches a level off
 
 
 class SharedSource:
+    spread = SPREAD  # how far an outlet's own rate may lie from the pooled one
+
     def __init__(self, stories=True, source=True, outlets=True):
         self.stories, self.source, self.use_outlets = stories, source, outlets
 
@@ -114,7 +116,7 @@ class SharedSource:
         rows, n = self._rows(claims, ys), 2 * len(self.outlets)
         at = np.r_[0.0, 0.0, np.zeros(n), 0.0 if self.stories else OFF,
                    0.0 if self.source else OFF]  # fmt: skip
-        w = np.r_[0.25, 0.25, np.full(n, 1 / SPREAD**2), 0.25, 0.25]
+        w = np.r_[0.25, 0.25, np.full(n, 1 / self.spread**2), 0.25, 0.25]
         free = np.r_[np.ones(2 + n, bool), self.stories, self.source]
 
         def f(v):
@@ -154,9 +156,12 @@ class Tempered:
     """The rival a reviewer would name: independent articles, then one slope and one shift on
     the log odds, learned inside the training claims."""
 
+    def __init__(self, make=None):
+        self.make = make or MODELS["independent"]
+
     def fit(self, claims):
         y, rng = np.array([c.y for c in claims]), np.random.default_rng(1)
-        make, z, fo = MODELS["independent"], np.zeros(len(claims)), folds(y, rng)
+        make, z, fo = self.make, np.zeros(len(claims)), folds(y, rng)
         for k in range(5):
             tr, te = [claims[i] for i in np.flatnonzero(fo != k)], np.flatnonzero(fo == k)
             z[te] = self._odds(make().fit(tr).predict([claims[i] for i in te]))
