@@ -72,7 +72,8 @@ class SharedSource:
         f = phi * keep + (1 - phi) * t[:, None]
         lg = np.zeros((nu, 2))
         np.add.at(lg, u, np.log(f))
-        big = np.exp(lg)  # P(story | its origin's side)
+        high = np.where(lone, 0.0, lg.max(1))  # a long story would underflow
+        big = np.exp(lg - high[:, None])  # P(story | its origin's side), scaled
         p = _sig(m[yc[cu]])  # P(an own origin supports the claim)
         own = (1 - p) * big[:, 0] + p * big[:, 1]
         t1, k1 = np.ones(nu), np.ones((nu, 2))
@@ -82,7 +83,7 @@ class SharedSource:
         lik = psi * follow + (1 - psi) * base[:, None]  # unit x side of the claim's source
         q = _sig(m[yc])
         j = np.log(np.stack([1 - q, q], 1))
-        np.add.at(j, cu, np.log(lik))
+        np.add.at(j, cu, np.log(lik) + high[:, None])
         top = j.max(1, keepdims=True)
         ll = top[:, 0] + np.log(np.exp(j - top).sum(1))
         if not grad:

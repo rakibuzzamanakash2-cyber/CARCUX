@@ -19,6 +19,14 @@ def test_gradient_and_the_model_without_a_lean():
     assert np.allclose(m._ll(x, rows), old._ll(x, rows))
 
 
+def test_a_very_long_story_does_not_underflow():
+    arts = [cl.Article("x", "Agree", "", "", story=0) for _ in range(2000)]
+    claims = [cl.Claim("a", "a", 1, arts), cl.Claim("b", "b", 0, arts[:3])]
+    for m in (cl.ClaimLean(), ss.SharedSource()):
+        ll, g = m._ll(np.array([-1.0, 1.0, -3.0, 1.0]), m._rows(claims, [1, 0]), grad=True)
+        assert np.isfinite(ll).all() and np.isfinite(g).all()
+
+
 def test_the_lean_is_learned_and_evidence_levels_off():
     rng = np.random.default_rng(3)
     none, lean = (cl.ClaimLean().fit(cl.leaning(rng, 400, s)) for s in (0, 2))

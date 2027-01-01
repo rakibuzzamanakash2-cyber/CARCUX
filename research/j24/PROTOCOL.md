@@ -259,7 +259,9 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   out); each has a file of web pages with a human stance. "support" and its misspellings is
   agree, "deny" disagree, the rest takes no side; files without a stance header are read from
   the column after the website; files without a website column (found at the first start, which
-  stopped while reading and scored no news claim) are left out. Pages of fact-checkers (the list and the URL pattern in the
+  stopped while reading and scored no news claim) are left out. At the second start stories
+  of hundreds of pages underflowed; the likelihood is now scaled, which changes no formula, and
+  again no news score had been computed. Pages of fact-checkers (the list and the URL pattern in the
   code) are removed, since they state the verdict. Copies: 60% shared words in the URL's title.
   Claims that share 60% of their words are one group, kept in one fold and resampled together.
   5-fold cross-validation, one pass, seed 2024, 2,000 bootstrap resamples.

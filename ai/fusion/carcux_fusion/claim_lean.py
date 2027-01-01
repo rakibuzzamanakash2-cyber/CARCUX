@@ -58,11 +58,12 @@ class ClaimLean(ss.SharedSource):
         f = phi * keep + (1 - phi) * t[:, None]
         lg = np.zeros((nu, 2))
         np.add.at(lg, u, np.log(f))
-        big = np.exp(lg)  # P(story | the side of its origin)
+        top = np.where(lone, 0.0, lg.max(1))  # a long story would underflow
+        big = np.exp(lg - top[:, None])  # P(story | the side of its origin), scaled
         p = _sig(m[yc[cu]] + b)
         base = (1 - p) * big[:, 0] + p * big[:, 1]
         base[u[alone]] = t[alone]
-        ll = np.bincount(cu, np.log(base), len(yc))
+        ll = np.bincount(cu, np.log(base) + top, len(yc))
         if w is None:
             return ll
         v = w[cu] / base
