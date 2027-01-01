@@ -231,6 +231,72 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 3: the lean of a claim, and a third data set** (before the COVID-19
+  data below are scored and before any human stance label of J24 is analysed). Confirmation 1
+  left open whether the shared source is better than simpler repairs. Two causes were found on
+  AraStance, Emergent and made-up claims, which are all development data now.
+
+  *Cause 1.* Every model let an outlet's own rate lie as far as 1 (log odds) from the pooled
+  one, and learned noise from outlets seen a few times: even on claims made by the model itself
+  it lost to a two-number curve. The spread is now learned inside the training claims (3 inner
+  folds; 0.1, 0.3, 0.6 or 1), for our models and for their rivals alike.
+
+  *Cause 2.* The shared source is all or nothing. F5l (`carcux_fusion.claim_lean`) gives each
+  claim a lean, normal with a learned spread sigma, that moves the chance of support of all its
+  articles; story links stay as in F5. sigma = 0 is F5, sigma = phi = 0 the independent model.
+
+  *Made-up claims, 12 sets per case, 440 training claims.* F5l is the best or within 0.004 log
+  loss of the best in all five cases (independent, lean 1, lean 2, copying only, shared source),
+  and recovers sigma (0.18, 0.98, 1.94 for 0, 1, 2).
+
+  *Development data, no evidence.* Log loss of F5l / two-number curve / shared source /
+  independent: AraStance 0.452 / 0.470 / 0.449 / 0.582; Emergent 0.341 / 0.309 / 0.350 / 0.525.
+  So on Emergent the plain curve is ahead, not significantly; this is why it is now a rival.
+
+  *Confirmation 1b, the COVID-19 rumor dataset* (Cheng et al., 2021; English; public
+  repository). Seen so far: file structure, counts of single columns, and a few rows to read
+  the format; never stance together with verdict. News part: claims labelled T or F (U is left
+  out); each has a file of web pages with a human stance. "support" and its misspellings is
+  agree, "deny" disagree, the rest takes no side; files without a stance header are read from
+  the column after the website; files without a website column (found at the first start, which
+  stopped while reading and scored no news claim) are left out. At the second start stories
+  of hundreds of pages underflowed; the likelihood is now scaled, which changes no formula, and
+  again no news score had been computed. Pages of fact-checkers (the list and the URL pattern in the
+  code) are removed, since they state the verdict. Copies: 60% shared words in the URL's title.
+  Claims that share 60% of their words are one group, kept in one fold and resampled together.
+  5-fold cross-validation, one pass, seed 2024, 2,000 bootstrap resamples.
+
+  *Tests.* Log loss of F5l minus, in this order: the independent model, F5, the independent
+  model with its confidence corrected, the two-number curve on the share of support. Each
+  counts only if the 95% interval is below zero and all before it passed. All four passed means
+  the lean model is confirmed; fewer means the claim stops there. Beside them, without a claim:
+  Brier, the shared source, no story links, claims with two or more articles, all pages
+  including fact-checkers, and the part with tweets and replies. The model is not changed after
+  this run; a failure is reported.
+
+  *Result (1 January 2027): three of the four tests passed, the fourth did not.* 1,270 claims
+  (536 true), 14,757 pages that take a side. Log loss of F5l 0.338. Minus the independent model
+  (0.744) -0.406 (-0.583 to -0.248); minus F5 (0.699) -0.360 (-0.518 to -0.228); minus the
+  independent model with its confidence corrected (0.412) -0.074 (-0.112 to -0.040); minus the
+  two-number curve (0.323) +0.015 (-0.004 to 0.032), and on Brier the curve is better: +0.009
+  (0.003 to 0.015). So the lean model is not confirmed as the best way to weigh articles.
+
+  *Beside the tests.* With fact-checkers' pages kept (3,325 claims, where pages state the
+  verdict) F5l was ahead of all four, and of the curve by -0.015 (-0.024 to -0.005). In the
+  tweets (515 claims) replies said nothing about the verdict (AUC about 0.5): F5l, the curve and
+  the corrected model fell back to the base rate (0.69), while the independent model (0.80), F5
+  (0.78) and the shared source (0.72) were confidently wrong. Story links did not help: F5l without
+  them was as good or better.
+
+  *What the paper may say.* Adding up articles as independent evidence is overconfident in every
+  news set tested (AraStance, Emergent, COVID-19), and correcting for it repairs that. The
+  evidence lies in the share of articles on each side, not in their number, and a curve on that
+  share is as good as our models. The paper does not claim a new best fusion model, nor that copy
+  links improve verdicts. No further fusion model is developed on these data.
+
+  *J24.* F5l takes the place of F5s in Confirmation 2, with the same four rivals in the
+  Holm-adjusted secondary tests; F5s is reported beside it. The primary test does not change.
+
 - 1 January 2027, **Amendment 2: a source shared by the whole claim** (before any human stance
   label of J24 is analysed, and before the Emergent data are seen). The AraStance preview
   below failed its main test and pointed to why: articles on one claim go wrong together even
