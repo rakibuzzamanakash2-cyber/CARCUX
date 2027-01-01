@@ -23,6 +23,7 @@ def test_a_very_long_story_does_not_underflow():
     arts = [cl.Article("x", "Agree", "", "", story=0) for _ in range(2000)]
     claims = [cl.Claim("a", "a", 1, arts), cl.Claim("b", "b", 0, arts[:3])]
     for m in (cl.ClaimLean(), ss.SharedSource()):
+        m.outlets = {}
         ll, g = m._ll(np.array([-1.0, 1.0, -3.0, 1.0]), m._rows(claims, [1, 0]), grad=True)
         assert np.isfinite(ll).all() and np.isfinite(g).all()
 
