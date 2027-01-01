@@ -269,6 +269,35 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   Brier, the same number per claim with our choice, claim doubt with our article, and a person who
   is wrong one time in ten. The method is not changed after the run.
 
+  *Result (1 January 2027).* Log loss at 1 check per claim, ours minus the rival (95% interval):
+
+  | Rival | COVID-19 news (832 claims) | Climate-FEVER (907 claims) |
+  |---|---|---|
+  | Random | -0.061 (-0.084 to -0.037) | -0.101 (-0.124 to -0.078) |
+  | AI error, drawn | -0.061 (-0.085 to -0.035) | -0.085 (-0.108 to -0.061) |
+  | Claim doubt | -0.026 (-0.047 to -0.005) | **+0.040 (0.016 to 0.063)** |
+  | AI error | -0.068 (-0.092 to -0.041) | -0.046 (-0.063 to -0.031) |
+  | Same number, readers differ | -0.006 (-0.025 to 0.013) | +0.013 (-0.013 to 0.040) |
+
+  COVID-19 passed four of five, Climate-FEVER two of five: there claim doubt was better at 1 and
+  2 checks, and so was the same number per claim with our choice at 1 check.
+
+  *Beside the tests.* At half a check per claim ours had the lowest log loss of all nine ways in
+  both sets; on COVID-19 it was better than each of the eight (claim doubt -0.027, -0.043 to
+  -0.010), on Climate-FEVER than six, with the two claim-doubt rules level. On COVID-19, 0.5 checks
+  per claim of ours (0.367) equal 2 random ones (0.367). With one answer in ten wrong ours still
+  beat random and both AI-error rules at 1 check in both sets; its lead over claim doubt on
+  COVID-19 was no longer clear (-0.017, -0.039 to 0.006).
+
+  *Why Climate-FEVER differs is not known.* Rising gains are not the reason: the second gain is
+  larger than the first in 6% of its claims and 8% in COVID-19. Its claim labels follow from the
+  evidence labels by a rule, so a few checks settle a claim, which the smooth planner curve does
+  not know; this is a guess. Both sets are development data from now on.
+
+  *What may be said.* With a tight budget (half a check per claim) the gain in nats is the best or
+  level with the best way to spend it. With one or more checks per claim it is clearly better than
+  choosing by AI error, and no better than giving every claim the same number.
+
   *J24.* These five tests, with the language models' readings, take the place of tests 1 to 4 of
   Amendment 5 in the Holm-adjusted secondary family. Nothing else changes.
 
