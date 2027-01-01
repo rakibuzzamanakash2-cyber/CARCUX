@@ -57,6 +57,17 @@ def test_loading_covid(tmp_path):
     assert len(cl.load_covid(tmp_path, checkers=True)[0].articles) == 4
 
 
+def test_short_urls_are_read_but_show_no_copy(tmp_path):
+    (tmp_path / "news").mkdir()
+    (tmp_path / "news/news.csv").write_text("3,F,Claim one,3\n", "utf-8")
+    (tmp_path / "news/rumor0003.csv").write_text(
+        "dates,website,stance\n1,https://a.com/the-news,support\n"
+        "1,https://b.org/the-news,comment\n", "utf-8")  # fmt: skip
+    (c,) = cl.load_covid(tmp_path, every=True)
+    assert [a.title for a in c.articles] == ["the news"] * 2
+    assert c.articles[0].story != c.articles[1].story
+
+
 def test_alike_claims_share_a_group():
     c = [cl.Claim(str(i), t, 0) for i, t in enumerate(("a b c d e", "x y z", "a b c d f"))]
     g = cl.alike(c)

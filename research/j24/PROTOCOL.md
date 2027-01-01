@@ -231,6 +231,98 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 5: which article to check** (before the test below was run).
+
+  *Result of Amendment 4: failed.* 775 claims of AraStance and Emergent, readers 55 to 68% right.
+  Without checks our model had log loss 0.550 against 0.474 for the curve, +0.076 (0.042 to
+  0.110); with 2 checks +0.039 (-0.004 to 0.079). None of the four tests passed.
+
+  *Why (looked at after the result).* The model takes a reader's slips to be the same for true
+  and false claims. They are not: in AraStance the first reader sees support in 42% of the
+  articles that support a true claim and in 13% of those that support a false one (0.66 and 0.64
+  in Emergent). Letting the slips differ by verdict did not repair it: the model then counts
+  every slip as separate evidence and is overconfident (calibration slope 0.68 and 0.44).
+  **This touches C2 as well**, whose error model has the same assumption: P(reading | stance) by
+  verdict is now a required check of C2 on real readings, before tau is interpreted; where it
+  differs, C2 is reported with error tables by verdict as a sensitivity analysis.
+
+  *New design* (`carcux_fusion.choose_check`). The verdict stays with a curve on shares; the
+  algorithm chooses the checks. For each unchecked article it takes the likely answers, given
+  both readings and any checked copy, and the verdict after each answer, and picks the article
+  whose answer carries most information about the verdict (a weighted Jensen-Shannon
+  divergence). The planner learns from randomly checked training claims; the final curve from
+  training claims checked in the same way as the test claims. All ways of choosing use the same
+  curve, so only the choice differs.
+
+  *Development data, no evidence.* A first version had, with 1 check, log loss 0.399 against
+  0.423 (readers differ) and 0.447 (random) on AraStance, and 0.462, 0.479 and 0.495 on Emergent.
+
+  *Confirmation 1c, COVID-19 news.* The pages of Amendment 3, all stances kept, fact-checkers
+  removed, 3 to 25 pages per claim. Stances and verdicts were used in Amendment 3; machine
+  readings of them, and any choice of checks, are new. The two readers of Amendment 4 see the
+  claim and the words of the page's URL, since the pages are not in the data set. Copies count
+  only for URLs with more than 3 words. 5 folds by groups of alike claims, 4 repeats, 2,000
+  resamples of groups.
+
+  *Tests*, log loss, in this order, each only if all before it passed: (1) 1 check, ours minus
+  random; (2) 2 checks, ours minus random; (3) 1 check, ours minus checks where the readers
+  differ; (4) 2 checks, the same. The method is not changed after the run.
+
+  *Result (1 January 2027): three of the four tests passed.* 832 claims (402 true), 7,055 pages,
+  3,199 copies; readers 57 and 67% right. Log loss after 0, 1, 2, 3 checks: ours 0.453, 0.317,
+  0.307, 0.298; readers differ 0.453, 0.338, 0.313, 0.302; random 0.453, 0.343, 0.319, 0.307.
+  (1) -0.026 (-0.041 to -0.012); (2) -0.012 (-0.024 to -0.001); (3) -0.020 (-0.034 to -0.008);
+  (4) -0.006 (-0.016 to 0.005), not passed.
+
+  *A mistake, corrected.* In a first run the rule that only URLs with more than 3 words can show
+  a copy was missing from the code, against the text above. That run passed test 1 alone: (1)
+  -0.021 (-0.036 to -0.008), (2) -0.011 (-0.023 to 0.001), (3) -0.017 (-0.030 to -0.005). The
+  code was brought in line with the text, nothing else was changed, and the run above is the
+  registered one. Test 2 therefore rests on a thin margin.
+
+  *Development data, final code.* Ours minus random, 1 check: AraStance -0.040 (-0.063 to
+  -0.015), Emergent -0.030 (-0.071 to 0.008); 2 checks: -0.028 (-0.049 to -0.008) and -0.052
+  (-0.100 to -0.007). Ours minus readers differ: no clear gain in either.
+
+  *What may be said.* A chosen check is worth more than a random one. Against the simple rule
+  "check where the readers differ" the gain is shown for the first check on one data set only.
+  The readers are small text classifiers; language models are still to be tested.
+
+  *J24.* Tests 1 to 4 with the language models' readings and the human stances as answers take
+  the place of those of Amendment 4 in the Holm-adjusted secondary family. Nothing else changes.
+
+- 1 January 2027, **Amendment 4: a verdict that knows its readers make mistakes, and the check
+  that matters most** (before the test below was run). Confirmation 1b showed that no model
+  does clearly better than a curve on the share of support when the stances are right. In CARCUX
+  the stances are read by language models, and there the gap is large: on made-up claims the
+  log loss with all parameters known is 0.40 to 0.50 with model readings and 0.26 to 0.48 with
+  true stances. So the gain is sought in the readings, not in another formula.
+
+  *The method* (`carcux_fusion.checked_lean`). One likelihood with three learned layers: the lean
+  of the claim (Amendment 3), the stances with copies, and the readings of two models with the
+  traps of C2. It gives the verdict from readings alone. With a budget of checks by a person it
+  names, one at a time, the article whose true stance has the highest mutual information with
+  the verdict, which is the expected drop in log loss. Developed on made-up claims only.
+
+  *The test* (`carcux_fusion.reader_test`). Real articles, copies, human stances and verdicts of
+  AraStance and Emergent. Their stances and verdicts are development data of earlier amendments;
+  the machine readings are new. Two small readers (a linear model on words; boosted trees on
+  overlap and topics) are trained on the stances of other claims, 10 folds by groups of alike
+  claims, so their slips are real, though not those of the paper's language models. Claims with
+  3 to 25 articles. The verdict models are trained in 5 folds on other groups. A check returns
+  the human stance. The curve is trained on claims checked in the same way as the test claims.
+
+  *Tests*, log loss with 2 checks unless said, both sets together, 2,000 resamples of groups,
+  in this order, each only if all before it passed: (1) our model with our checks minus the
+  curve with checks where the readers differ; (2) our checks minus random checks, our model;
+  (3) our checks minus checks where the readers differ, our model; (4) without checks, our model
+  minus the curve. Without a claim: each set alone, Brier, the curve with our checks, a richer
+  curve, and our model without traps, links or lean. The method is not changed after the run.
+
+  *J24.* Added as secondary tests in the Holm-adjusted family, with the language models'
+  readings and the human stances as answers: tests 1 to 4. The primary test and C1 to C4 stay
+  as registered; the gain of a check is part of C4's family of decisions, as a third action.
+
 - 1 January 2027, **Amendment 3: the lean of a claim, and a third data set** (before the COVID-19
   data below are scored and before any human stance label of J24 is analysed). Confirmation 1
   left open whether the shared source is better than simpler repairs. Two causes were found on

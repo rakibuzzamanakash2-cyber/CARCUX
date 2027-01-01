@@ -208,7 +208,7 @@ def _csv(path: Path) -> list[list[str]]:
         return [r for r in csv.reader(fh) if r]
 
 
-def load_covid(folder: Path, part="news", checkers=False) -> list[Claim]:
+def load_covid(folder: Path, part="news", checkers=False, every=False) -> list[Claim]:
     """Claims judged true or false, with the web pages (news) or replies (twitter) on each."""
     news, out = part == "news", []
     rows = _csv(folder / part / ("news.csv" if news else "Twitter.csv"))
@@ -243,13 +243,21 @@ def load_covid(folder: Path, part="news", checkers=False) -> list[Claim]:
                 slug = max(re.split(r"[/?#]", url.split("//")[-1])[1:] or [""], key=len)
                 words = re.findall(r"[a-z]{2,}", slug.lower())
                 c.articles.append(
-                    Article(o, _side(b[side]), " ".join(words) if len(words) > 3 else "", "")
+                    Article(
+                        o, _side(b[side]), " ".join(words) if len(words) > 3 or every else "", ""
+                    )
                 )
             else:
                 c.articles.append(Article("", _side(b[side]), "", b[at]))
-        c.articles = [a for a in c.articles if a.stance in FIRM]
+        if not every:  # only the articles that take a side
+            c.articles = [a for a in c.articles if a.stance in FIRM]
         if c.articles:
+            titles = [a.title for a in c.articles]
+            for a in c.articles:  # three words or fewer cannot show a copy
+                a.title = a.title if a.title.count(" ") > 2 else ""
             ar.mark_stories(c.articles)
+            for a, t in zip(c.articles, titles, strict=True):
+                a.title = t
             out.append(c)
     return out
 
