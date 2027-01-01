@@ -84,6 +84,9 @@ class Chooser:
         self.after = [Verdict().fit(claims, k) for k in known]
         return self
 
+    def after_checks(self, n) -> Verdict:
+        return self.after[n]
+
     def answers(self, c, a, known, story):
         p = self.table[c.rd[a, 0], c.rd[a, 1]]
         copy = np.flatnonzero((known >= 0) & (story == story[a]))
@@ -93,7 +96,7 @@ class Chooser:
 
     def gains(self, c, known):
         """Information, in nats, that each article's answer would carry about the verdict."""
-        v, story = self.after[int((known >= 0).sum()) + 1], stories(c)
+        v, story = self.after_checks(int((known >= 0).sum()) + 1), stories(c)
         out = np.full(len(c.z), -np.inf)
         for a in np.flatnonzero(known < 0):
             p, q = self.answers(c, a, known, story), np.empty(K)

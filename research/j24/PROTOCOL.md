@@ -231,6 +231,47 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 6: one budget over all claims** (before the test below was run).
+
+  *Why.* In Amendment 5 every claim got the same number of checks, and against the rule "check
+  where the readers differ" the gain was shown on one data set only. But a check is wasted on a
+  claim whose verdict is clear. The gain of Amendment 5 is in nats of the verdict, so gains of
+  different claims can be compared, which the chance of an AI error cannot.
+
+  *Method* (`carcux_fusion.budget`). One planner curve for any number of checks. The next check
+  goes to the article with the largest gain in any claim. If the gains along each claim never
+  rise, this is optimal under the planner for every budget and whatever the answers are: any way
+  of spending B checks collects at most the B largest gains, and this one collects them.
+
+  *Rivals*, all with the same verdict curve, fitted on training claims checked in the same way.
+  Two are ideas of the closest papers moved to this task, not their full methods: **claim doubt**,
+  the claim with the most uncertain verdict and in it an article where the readers differ (Nguyen
+  et al., SIGMOD 2015 and VLDB 2019, choose the object or claim with the largest information gain,
+  which for separate claims is the uncertainty of the claim); **AI error, drawn**, articles drawn
+  with a chance that grows with the root of the expected reading error (Gligoric et al. 2024).
+  Also AI error (the largest first), the same number for every claim (ours, where the readers
+  differ, random), and random.
+
+  *Development data, no evidence.* A first version at 1 check per claim: AraStance 0.400, claim
+  doubt 0.430, AI error drawn 0.445, random 0.444, but the same number per claim with our choice
+  0.393; Emergent 0.424, 0.468, 0.495, 0.503 and 0.472.
+
+  *Confirmation 1d.* **Climate-FEVER** (Diggelmann et al. 2020): claims labelled supported or
+  refuted, five evidence texts each. Only its columns and counts were seen. Its claim labels were
+  derived from the labels of the evidence, so it tests the choice of checks and not whether stance
+  tells the truth. Then **COVID-19 news** as in Amendment 5: its stances, verdicts and readings
+  have been used, the shared budget has not. Two readers, 5 folds by groups of alike claims, 4
+  repeats, 2,000 resamples of groups.
+
+  *Tests*, log loss at 1 check per claim on average, for each data set in this order, each only if
+  all before it passed: ours minus (1) random; (2) AI error, drawn; (3) claim doubt; (4) AI error;
+  (5) the same number per claim where the readers differ. Without a claim: 0.5 and 2 checks,
+  Brier, the same number per claim with our choice, claim doubt with our article, and a person who
+  is wrong one time in ten. The method is not changed after the run.
+
+  *J24.* These five tests, with the language models' readings, take the place of tests 1 to 4 of
+  Amendment 5 in the Holm-adjusted secondary family. Nothing else changes.
+
 - 1 January 2027, **Amendment 5: which article to check** (before the test below was run).
 
   *Result of Amendment 4: failed.* 775 claims of AraStance and Emergent, readers 55 to 68% right.
