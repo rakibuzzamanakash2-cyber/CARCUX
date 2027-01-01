@@ -224,7 +224,10 @@ def load_covid(folder: Path, part="news", checkers=False) -> list[Claim]:
         seen.add(key)
         head, *body = _csv(files[key]) or [[]]
         head = [h.strip().lower() for h in head]
-        at = head.index("website" if news else "comment")
+        where = "website" if news else "comment"
+        if where not in head:
+            continue
+        at = head.index(where)
         side = head.index("stance") if "stance" in head else at + 1 if news else len(head) - 1
         c = Claim(str(key), r[2], int(r[1].strip() == "T"))
         for b in body:
