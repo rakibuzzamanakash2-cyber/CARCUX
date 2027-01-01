@@ -231,6 +231,76 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
 
 ## Changes
 
+- 1 January 2027, **Amendment 6: one budget over all claims** (before the test below was run).
+
+  *Why.* In Amendment 5 every claim got the same number of checks, and against the rule "check
+  where the readers differ" the gain was shown on one data set only. But a check is wasted on a
+  claim whose verdict is clear. The gain of Amendment 5 is in nats of the verdict, so gains of
+  different claims can be compared, which the chance of an AI error cannot.
+
+  *Method* (`carcux_fusion.budget`). One planner curve for any number of checks. The next check
+  goes to the article with the largest gain in any claim. If the gains along each claim never
+  rise, this is optimal under the planner for every budget and whatever the answers are: any way
+  of spending B checks collects at most the B largest gains, and this one collects them.
+
+  *Rivals*, all with the same verdict curve, fitted on training claims checked in the same way.
+  Two are ideas of the closest papers moved to this task, not their full methods: **claim doubt**,
+  the claim with the most uncertain verdict and in it an article where the readers differ (Nguyen
+  et al., SIGMOD 2015 and VLDB 2019, choose the object or claim with the largest information gain,
+  which for separate claims is the uncertainty of the claim); **AI error, drawn**, articles drawn
+  with a chance that grows with the root of the expected reading error (Gligoric et al. 2024).
+  Also AI error (the largest first), the same number for every claim (ours, where the readers
+  differ, random), and random.
+
+  *Development data, no evidence.* A first version at 1 check per claim: AraStance 0.400, claim
+  doubt 0.430, AI error drawn 0.445, random 0.444, but the same number per claim with our choice
+  0.393; Emergent 0.424, 0.468, 0.495, 0.503 and 0.472.
+
+  *Confirmation 1d.* **Climate-FEVER** (Diggelmann et al. 2020): claims labelled supported or
+  refuted, five evidence texts each. Only its columns and counts were seen. Its claim labels were
+  derived from the labels of the evidence, so it tests the choice of checks and not whether stance
+  tells the truth. Then **COVID-19 news** as in Amendment 5: its stances, verdicts and readings
+  have been used, the shared budget has not. Two readers, 5 folds by groups of alike claims, 4
+  repeats, 2,000 resamples of groups.
+
+  *Tests*, log loss at 1 check per claim on average, for each data set in this order, each only if
+  all before it passed: ours minus (1) random; (2) AI error, drawn; (3) claim doubt; (4) AI error;
+  (5) the same number per claim where the readers differ. Without a claim: 0.5 and 2 checks,
+  Brier, the same number per claim with our choice, claim doubt with our article, and a person who
+  is wrong one time in ten. The method is not changed after the run.
+
+  *Result (1 January 2027).* Log loss at 1 check per claim, ours minus the rival (95% interval):
+
+  | Rival | COVID-19 news (832 claims) | Climate-FEVER (907 claims) |
+  |---|---|---|
+  | Random | -0.061 (-0.084 to -0.037) | -0.101 (-0.124 to -0.078) |
+  | AI error, drawn | -0.061 (-0.085 to -0.035) | -0.085 (-0.108 to -0.061) |
+  | Claim doubt | -0.026 (-0.047 to -0.005) | **+0.040 (0.016 to 0.063)** |
+  | AI error | -0.068 (-0.092 to -0.041) | -0.046 (-0.063 to -0.031) |
+  | Same number, readers differ | -0.006 (-0.025 to 0.013) | +0.013 (-0.013 to 0.040) |
+
+  COVID-19 passed four of five, Climate-FEVER two of five: there claim doubt was better at 1 and
+  2 checks, and so was the same number per claim with our choice at 1 check.
+
+  *Beside the tests.* At half a check per claim ours had the lowest log loss of all nine ways in
+  both sets; on COVID-19 it was better than each of the eight (claim doubt -0.027, -0.043 to
+  -0.010), on Climate-FEVER than six, with the two claim-doubt rules level. On COVID-19, 0.5 checks
+  per claim of ours (0.367) equal 2 random ones (0.367). With one answer in ten wrong ours still
+  beat random and both AI-error rules at 1 check in both sets; its lead over claim doubt on
+  COVID-19 was no longer clear (-0.017, -0.039 to 0.006).
+
+  *Why Climate-FEVER differs is not known.* Rising gains are not the reason: the second gain is
+  larger than the first in 6% of its claims and 8% in COVID-19. Its claim labels follow from the
+  evidence labels by a rule, so a few checks settle a claim, which the smooth planner curve does
+  not know; this is a guess. Both sets are development data from now on.
+
+  *What may be said.* With a tight budget (half a check per claim) the gain in nats is the best or
+  level with the best way to spend it. With one or more checks per claim it is clearly better than
+  choosing by AI error, and no better than giving every claim the same number.
+
+  *J24.* These five tests, with the language models' readings, take the place of tests 1 to 4 of
+  Amendment 5 in the Holm-adjusted secondary family. Nothing else changes.
+
 - 1 January 2027, **Amendment 5: which article to check** (before the test below was run).
 
   *Result of Amendment 4: failed.* 775 claims of AraStance and Emergent, readers 55 to 68% right.
