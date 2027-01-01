@@ -268,6 +268,26 @@ docker run --rm -v "${PWD}:/repo:ro" -v "D:\CARCUX-J24:/out" -e PYTHONPATH=/repo
   random; (2) 2 checks, ours minus random; (3) 1 check, ours minus checks where the readers
   differ; (4) 2 checks, the same. The method is not changed after the run.
 
+  *Result (1 January 2027): three of the four tests passed.* 832 claims (402 true), 7,055 pages,
+  3,199 copies; readers 57 and 67% right. Log loss after 0, 1, 2, 3 checks: ours 0.453, 0.317,
+  0.307, 0.298; readers differ 0.453, 0.338, 0.313, 0.302; random 0.453, 0.343, 0.319, 0.307.
+  (1) -0.026 (-0.041 to -0.012); (2) -0.012 (-0.024 to -0.001); (3) -0.020 (-0.034 to -0.008);
+  (4) -0.006 (-0.016 to 0.005), not passed.
+
+  *A mistake, corrected.* In a first run the rule that only URLs with more than 3 words can show
+  a copy was missing from the code, against the text above. That run passed test 1 alone: (1)
+  -0.021 (-0.036 to -0.008), (2) -0.011 (-0.023 to 0.001), (3) -0.017 (-0.030 to -0.005). The
+  code was brought in line with the text, nothing else was changed, and the run above is the
+  registered one. Test 2 therefore rests on a thin margin.
+
+  *Development data, final code.* Ours minus random, 1 check: AraStance -0.040 (-0.063 to
+  -0.015), Emergent -0.030 (-0.071 to 0.008); 2 checks: -0.028 (-0.049 to -0.008) and -0.052
+  (-0.100 to -0.007). Ours minus readers differ: no clear gain in either.
+
+  *What may be said.* A chosen check is worth more than a random one. Against the simple rule
+  "check where the readers differ" the gain is shown for the first check on one data set only.
+  The readers are small text classifiers; language models are still to be tested.
+
   *J24.* Tests 1 to 4 with the language models' readings and the human stances as answers take
   the place of those of Amendment 4 in the Holm-adjusted secondary family. Nothing else changes.
 
